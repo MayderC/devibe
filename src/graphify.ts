@@ -85,8 +85,8 @@ export async function openGraphProject(path: string, options: { graph?: string; 
   const graphFolder = graphFile ? dirname(graphFile) : undefined
   const referenceRoot = graphFolder && basename(graphFolder) === 'graphify-out' ? dirname(graphFolder) : root
   const sourcePath = (file: string) => inside(root, resolve(referenceRoot, file)) ?? inside(root, file)
-  const [raw, comparison] = await Promise.all([
-    graphFile ? readFile(graphFile, 'utf8') : extract(root), git.comparison(base),
+  const [raw, comparison, revisions] = await Promise.all([
+    graphFile ? readFile(graphFile, 'utf8') : extract(root), git.comparison(base), git.revisionChoices(),
   ])
   const { nodes, outgoing } = parseGraph(JSON.parse(raw.replace(/^\uFEFF/, '')))
   const changed = new Map(comparison.files.map(file => [file.path, file]))
@@ -150,6 +150,31 @@ export async function openGraphProject(path: string, options: { graph?: string; 
     places: { web: { title: '', role: '', change: '' }, api: { title: '', role: '', change: '' }, data: { title: '', role: '', change: '' }, error: { title: '', role: '', change: '' } },
     flow: (await flow(selected)) ?? [], error: { title: '', explanation: '', effect: '' }, details: { symbol: [], call: [] },
     graph: { entries, selected }, hasPatches: true,
+    comparison: { kind: 'git', base: options.base ? base : 'HEAD', head: 'working', ...revisions },
   }
-  return { atlasCase, flow, patch: comparison.read }
+  let activeComparison: { base: string; head: string; result: ReturnType<LocalGitSource['comparison']> } | undefined
+  async function resolveComparison(baseRef: string, headRef: string) {
+    const [before, after] = await Promise.all([git.resolve(baseRef), headRef === 'working' ? undefined : git.resolve(headRef)])
+    if (!activeComparison || activeComparison.base !== before || activeComparison.head !== (after ?? 'working')) {
+      activeComparison = { base: before, head: after ?? 'working', result: git.comparison(before, after) }
+    }
+    const { result } = activeComparison
+    try {
+      return { before, after: after ?? 'árbol de trabajo', comparison: await result }
+    } catch (error) {
+      if (activeComparison?.result === result) activeComparison = undefined
+      throw error
+    }
+  }
+  return {
+    atlasCase, flow,
+    async compare(baseRef: string, headRef: string) {
+      activeComparison = undefined
+      const { before, after, comparison } = await resolveComparison(baseRef, headRef)
+      return { before, after, files: comparison.files.map(file => file.path) }
+    },
+    async patch(file: string, pair?: { base: string; head: string }) {
+      return pair ? (await resolveComparison(pair.base, pair.head)).comparison.read(file) : comparison.read(file)
+    },
+  }
 }

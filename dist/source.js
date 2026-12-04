@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { promisify } from 'node:util'
-                                          
+                                                          
 import { parseChangedFiles, parsePatch } from './diff.js'
                                                   
 
@@ -53,6 +53,20 @@ export class LocalGitSource {
 
   async topLevel() {
     return (await this.#git('rev-parse', '--show-toplevel')).trim()
+  }
+
+  async revisionChoices()                                                                 {
+    const [branches, commits] = await Promise.all([
+      this.#git('for-each-ref', '--count=100', '--format=%(refname)%09%(refname:short)', 'refs/heads'),
+      this.#git('log', '--first-parent', '-40', '--format=%H%x09%s', 'HEAD', '--'),
+    ])
+    const choices = (text        , commit = false) => text.trim().split('\n').filter(Boolean).map(line => {
+      const separator = line.indexOf('\t')
+      const value = line.slice(0, separator)
+      const label = line.slice(separator + 1).trim()
+      return { value, label: commit ? `${value.slice(0, 7)} · ${label}` : label }
+    })
+    return { refs: choices(branches), history: choices(commits, true) }
   }
 
   async comparison(base        , head         ) {

@@ -24,7 +24,7 @@
   </style>
 </head>
 <body>
-  <script id="atlas-case-data" type="application/json">{"project":"Support Desk","area":"Tickets","title":"Crear un ticket","environment":"demo","summary":"Sigue la solicitud desde la ruta hasta la escritura y su respuesta.","base":"antes","head":"después","diff":{"title":"Validar antes de guardar","explanation":"Un título de solo espacios pasa de guardarse con 201 a recibir 422 sin escritura.","files":["route.ts","ticket-service.ts"]},"review":{"title":"SD-01 · Rechazar tickets con título vacío","description":"Ticket de ejemplo","criteria":[{"id":"reject","label":"Devuelve 422","step":4},{"id":"storage","label":"Protege la escritura","step":2}]},"labels":{"request":"POST","database":"Escribe","response":"Ver respuesta HTTP"},"places":{"web":{"title":"Entrada","role":"Ruta HTTP","change":"Misma entrada"},"api":{"title":"Servicio","role":"Tickets","change":"Validación"},"data":{"title":"Escritura","role":"Almacenamiento","change":"Condicionada"},"error":{"title":"422","role":"Título vacío","change":"Rechazo"}},"flow":[{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}},{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}},{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}},{"title":"Responder con el ticket","symbol":"Response.json(ticket, { status: 201 })","icon":"messages-square","change":"Nueva respuesta de error","explanation":"La ruta devuelve 201 con el ticket creado. Si el servicio devuelve null, devuelve 422.","effect":"Un título válido conserva la respuesta 201. Un título en blanco ahora recibe 422.","before":{"file":"route.ts","start":9,"focus":10,"lines":["  const ticket = await createTicket(body.title, store)","  return Response.json(ticket, { status: 201 })"]},"after":{"file":"route.ts","start":9,"focus":13,"lines":["  const ticket = await createTicket(body.title, store)","  if (!ticket) {","    return Response.json({ error: 'empty_title' }, { status: 422 })","  }","  return Response.json(ticket, { status: 201 })"]}}],"error":{"title":"Rechazar el título vacío","explanation":"La validación devuelve null antes de insertar. La ruta responde con 422.","effect":"El mismo cuerpo antes llegaba al escritor y devolvía 201.","before":{"file":"route.ts","start":9,"focus":10,"lines":["  const ticket = await createTicket(body.title, store)","  return Response.json(ticket, { status: 201 })"]},"after":{"file":"route.ts","start":9,"focus":11,"lines":["  const ticket = await createTicket(body.title, store)","  if (!ticket) {","    return Response.json({ error: 'empty_title' }, { status: 422 })","  }","  return Response.json(ticket, { status: 201 })"]}},"details":{"symbol":[{"id":"route","label":"postTicket","kind":"Función","layer":"web","step":0,"item":{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}}},{"id":"service","label":"createTicket","kind":"Función","layer":"api","step":1,"item":{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}}},{"id":"store","label":"TicketStore","kind":"Interfaz","layer":"data","step":2,"item":{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}}}],"call":[{"id":"json","label":"request.json()","kind":"Llamada a un método","layer":"web","step":0,"item":{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}}},{"id":"create","label":"createTicket()","kind":"Llamada","layer":"api","step":1,"item":{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}}},{"id":"insert","label":"store.insert()","kind":"Llamada a un método","layer":"data","step":2,"item":{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}}}]}}</script>
+  <script id="atlas-case-data" type="application/json">{"project":"Support Desk","area":"Tickets","title":"Crear un ticket","environment":"demo","summary":"Sigue la solicitud desde la ruta hasta la escritura y su respuesta.","base":"antes","head":"después","diff":{"title":"Validar antes de guardar","explanation":"Un título de solo espacios pasa de guardarse con 201 a recibir 422 sin escritura.","files":["route.ts","ticket-service.ts"]},"review":{"title":"SD-01 · Rechazar tickets con título vacío","description":"Ticket de ejemplo","criteria":[{"id":"reject","label":"Devuelve 422","step":4},{"id":"storage","label":"Protege la escritura","step":2}]},"labels":{"request":"POST","database":"Escribe","response":"Ver respuesta HTTP"},"places":{"web":{"title":"Entrada","role":"Ruta HTTP","change":"Misma entrada"},"api":{"title":"Servicio","role":"Tickets","change":"Validación"},"data":{"title":"Escritura","role":"Almacenamiento","change":"Condicionada"},"error":{"title":"422","role":"Título vacío","change":"Rechazo"}},"flow":[{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}},{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}},{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}},{"title":"Responder con el ticket","symbol":"Response.json(ticket, { status: 201 })","icon":"messages-square","change":"Nueva respuesta de error","explanation":"La ruta devuelve 201 con el ticket creado. Si el servicio devuelve null, devuelve 422.","effect":"Un título válido conserva la respuesta 201. Un título en blanco ahora recibe 422.","before":{"file":"route.ts","start":9,"focus":10,"lines":["  const ticket = await createTicket(body.title, store)","  return Response.json(ticket, { status: 201 })"]},"after":{"file":"route.ts","start":9,"focus":13,"lines":["  const ticket = await createTicket(body.title, store)","  if (!ticket) {","    return Response.json({ error: 'empty_title' }, { status: 422 })","  }","  return Response.json(ticket, { status: 201 })"]}}],"error":{"title":"Rechazar el título vacío","explanation":"La validación devuelve null antes de insertar. La ruta responde con 422.","effect":"El mismo cuerpo antes llegaba al escritor y devolvía 201.","before":{"file":"route.ts","start":9,"focus":10,"lines":["  const ticket = await createTicket(body.title, store)","  return Response.json(ticket, { status: 201 })"]},"after":{"file":"route.ts","start":9,"focus":11,"lines":["  const ticket = await createTicket(body.title, store)","  if (!ticket) {","    return Response.json({ error: 'empty_title' }, { status: 422 })","  }","  return Response.json(ticket, { status: 201 })"]}},"comparison":{"kind":"demo","base":"antes","head":"después","history":[{"value":"después","label":"Después · validación"},{"value":"antes","label":"Antes · versión inicial"}],"forward":[{"file":{"path":"route.ts","status":"M"},"hunks":[{"header":"@@ -1,11 +1,14 @@","lines":[{"kind":"context","before":1,"after":1,"text":"import { createTicket, type TicketStore } from './ticket-service.ts'"},{"kind":"context","before":2,"after":2,"text":""},{"kind":"context","before":3,"after":3,"text":"export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {"},{"kind":"context","before":4,"after":4,"text":"  const body: { title?: unknown } | null = await request.json().catch(() => null)"},{"kind":"context","before":5,"after":5,"text":"  if (typeof body?.title !== 'string') {"},{"kind":"context","before":6,"after":6,"text":"    return Response.json({ error: 'invalid_title' }, { status: 400 })"},{"kind":"context","before":7,"after":7,"text":"  }"},{"kind":"context","before":8,"after":8,"text":""},{"kind":"context","before":9,"after":9,"text":"  const ticket = await createTicket(body.title, store)"},{"kind":"add","after":10,"text":"  if (!ticket) {"},{"kind":"add","after":11,"text":"    return Response.json({ error: 'empty_title' }, { status: 422 })"},{"kind":"add","after":12,"text":"  }"},{"kind":"context","before":10,"after":13,"text":"  return Response.json(ticket, { status: 201 })"},{"kind":"context","before":11,"after":14,"text":"}"}]}],"summary":[]},{"file":{"path":"ticket-service.ts","status":"M"},"hunks":[{"header":"@@ -1,7 +1,11 @@","lines":[{"kind":"context","before":1,"after":1,"text":"export interface TicketStore {"},{"kind":"context","before":2,"after":2,"text":"  insert(title: string): Promise\u003c{ id: string; title: string }>"},{"kind":"context","before":3,"after":3,"text":"}"},{"kind":"context","before":4,"after":4,"text":""},{"kind":"context","before":5,"after":5,"text":"export async function createTicket(title: string, store: TicketStore) {"},{"kind":"add","after":6,"text":"  if (title.trim() === '') {"},{"kind":"add","after":7,"text":"    return null"},{"kind":"add","after":8,"text":"  }"},{"kind":"add","after":9,"text":""},{"kind":"context","before":6,"after":10,"text":"  return store.insert(title)"},{"kind":"context","before":7,"after":11,"text":"}"}]}],"summary":[]}],"reverse":[{"file":{"path":"route.ts","status":"M"},"hunks":[{"header":"@@ -1,14 +1,11 @@","lines":[{"kind":"context","before":1,"after":1,"text":"import { createTicket, type TicketStore } from './ticket-service.ts'"},{"kind":"context","before":2,"after":2,"text":""},{"kind":"context","before":3,"after":3,"text":"export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {"},{"kind":"context","before":4,"after":4,"text":"  const body: { title?: unknown } | null = await request.json().catch(() => null)"},{"kind":"context","before":5,"after":5,"text":"  if (typeof body?.title !== 'string') {"},{"kind":"context","before":6,"after":6,"text":"    return Response.json({ error: 'invalid_title' }, { status: 400 })"},{"kind":"context","before":7,"after":7,"text":"  }"},{"kind":"context","before":8,"after":8,"text":""},{"kind":"context","before":9,"after":9,"text":"  const ticket = await createTicket(body.title, store)"},{"kind":"remove","before":10,"text":"  if (!ticket) {"},{"kind":"remove","before":11,"text":"    return Response.json({ error: 'empty_title' }, { status: 422 })"},{"kind":"remove","before":12,"text":"  }"},{"kind":"context","before":13,"after":10,"text":"  return Response.json(ticket, { status: 201 })"},{"kind":"context","before":14,"after":11,"text":"}"}]}],"summary":[]},{"file":{"path":"ticket-service.ts","status":"M"},"hunks":[{"header":"@@ -1,11 +1,7 @@","lines":[{"kind":"context","before":1,"after":1,"text":"export interface TicketStore {"},{"kind":"context","before":2,"after":2,"text":"  insert(title: string): Promise\u003c{ id: string; title: string }>"},{"kind":"context","before":3,"after":3,"text":"}"},{"kind":"context","before":4,"after":4,"text":""},{"kind":"context","before":5,"after":5,"text":"export async function createTicket(title: string, store: TicketStore) {"},{"kind":"remove","before":6,"text":"  if (title.trim() === '') {"},{"kind":"remove","before":7,"text":"    return null"},{"kind":"remove","before":8,"text":"  }"},{"kind":"remove","before":9,"text":""},{"kind":"context","before":10,"after":6,"text":"  return store.insert(title)"},{"kind":"context","before":11,"after":7,"text":"}"}]}],"summary":[]}]},"details":{"symbol":[{"id":"route","label":"postTicket","kind":"Función","layer":"web","step":0,"item":{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}}},{"id":"service","label":"createTicket","kind":"Función","layer":"api","step":1,"item":{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}}},{"id":"store","label":"TicketStore","kind":"Interfaz","layer":"data","step":2,"item":{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}}}],"call":[{"id":"json","label":"request.json()","kind":"Llamada a un método","layer":"web","step":0,"item":{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}}},{"id":"create","label":"createTicket()","kind":"Llamada","layer":"api","step":1,"item":{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}}},{"id":"insert","label":"store.insert()","kind":"Llamada a un método","layer":"data","step":2,"item":{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}}}]}}</script>
   <script src="./highlight.min.js"></script>
   <section id="atlas-review" aria-label="DeVibe, explorador de código local">
   <header class="ar-bar">
@@ -48,6 +48,17 @@
       <button type="button" data-mode="diff" aria-pressed="false">Ver cambios</button>
       <button type="button" data-mode="review" aria-pressed="false">Revisar</button>
     </nav>
+    <section class="ar-compare" aria-label="Comparador de revisiones" hidden>
+      <div class="ar-compare-controls">
+        <label>Base <select data-compare-base></select></label>
+        <label>Comparar con <select data-compare-head></select></label>
+        <div class="ar-compare-navigation" role="group" aria-label="Recorrer commits">
+          <button type="button" data-compare-move="1">Anterior</button>
+          <button type="button" data-compare-move="-1">Siguiente</button>
+        </div>
+      </div>
+      <p data-compare-status role="status"></p>
+    </section>
     <div class="ar-context" hidden></div>
     <div class="ar-workbench">
       <section class="ar-flow" aria-labelledby="ar-flow-title">
@@ -205,6 +216,15 @@
   #atlas-review .ar-nav button[aria-pressed="true"] { border-bottom-color: var(--ar-green); color: var(--ar-green); font-weight: 700; }
   #atlas-review .ar-context { margin-bottom: 13px; padding: 11px 13px; border: 1px solid var(--ar-line); border-left: 3px solid var(--ar-green); border-radius: 8px; background: var(--ar-paper); }
   #atlas-review .ar-context p { margin-top: 3px; color: var(--ar-sub); }
+  #atlas-review .ar-compare { margin-bottom: 12px; padding: 12px; border: 1px solid var(--ar-line); border-radius: 8px; background: var(--ar-paper); }
+  #atlas-review .ar-compare-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+  #atlas-review .ar-compare label { display: grid; flex: 1 1 185px; min-width: 0; gap: 4px; font-size: 12px; color: var(--ar-sub); }
+  #atlas-review .ar-compare select { width: 100%; min-width: 0; }
+  #atlas-review .ar-compare-navigation { display: flex; gap: 4px; }
+  #atlas-review .ar-compare-navigation button { padding: 6px 8px; border: 1px solid var(--ar-line); border-radius: 5px; background: var(--ar-paper); color: var(--ar-ink); font-size: 12px; }
+  #atlas-review .ar-compare-navigation button:disabled { opacity: .5; cursor: default; }
+  #atlas-review .ar-compare p { margin-top: 4px; color: var(--ar-sub); font-size: 12px; }
+  #atlas-review .ar-compare p:empty { display: none; }
   #atlas-review .ar-changed-files { margin-top: 6px; color: var(--ar-sub); }
   #atlas-review .ar-changed-files summary { cursor: pointer; }
   #atlas-review .ar-changed-files ul { padding-inline-start: 21px; }
@@ -359,6 +379,10 @@
   const steps = root.querySelector('.ar-steps');
   const evidence = root.querySelector('.ar-evidence');
   const context = root.querySelector('.ar-context');
+  const comparisonPanel = root.querySelector('.ar-compare');
+  const baseSelect = comparisonPanel.querySelector('[data-compare-base]');
+  const headSelect = comparisonPanel.querySelector('[data-compare-head]');
+  const comparisonStatus = comparisonPanel.querySelector('[data-compare-status]');
   const revision = root.querySelector('.ar-revision code');
   const map = root.querySelector('.ar-map');
   const anatomy = root.querySelector('.ar-anatomy');
@@ -404,6 +428,22 @@
   const headRevision = revisionLabel(atlasCase.head);
   const escapeMarkup = value => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const { diff: atlasDiff, review } = atlasCase;
+  const picker = atlasCase.comparison;
+  let activeDiff = picker && { base: picker.base, head: picker.head, before: atlasCase.base, after: atlasCase.head, files: atlasDiff.files };
+  let updatingComparison = false;
+  const history = picker?.kind === 'git' ? ['working', 'HEAD', ...picker.history.slice(1).map(commit => commit.value)] : picker?.history.map(commit => commit.value) ?? [];
+  const originalComparison = () => !activeDiff || (activeDiff.before === atlasCase.base && activeDiff.after === atlasCase.head);
+  if (picker) {
+    const choices = picker.kind === 'git'
+      ? [{ value: 'HEAD', label: 'HEAD · commit actual' }, ...picker.refs, ...picker.history]
+      : picker.history;
+    if (!choices.some(choice => choice.value === picker.base)) choices.push({ value: picker.base, label: revisionLabel(picker.base) });
+    for (const { value, label } of choices) {
+      baseSelect.add(new Option(label, value));
+      headSelect.add(new Option(label, value));
+    }
+    if (picker.kind === 'git') headSelect.add(new Option('Cambios locales', 'working'), 0);
+  }
   if (atlasCase) {
     root.querySelector('[data-case-project]').textContent = atlasCase.project;
     root.querySelector('[data-case-area]').textContent = atlasCase.area;
@@ -437,7 +477,7 @@
   const cameras = { diagonal: [-34, 34], opposite: [29, 31], high: [-21, 59] };
   const { error: errorBranch, details } = atlasCase;
   const catalogue = new Map(Object.values(details).flat().map(entry => [entry.id, entry]));
-  let mode = 'learn';
+  let mode = new URLSearchParams(window.location.search).get('view') === 'diff' ? 'diff' : 'learn';
   let layout = graphProject && !graphProject.entries.length ? 'steps' : 'iso';
   let selected = graphProject ? 0 : 1;
   let selectedDetail = null;
@@ -699,16 +739,26 @@
 
   function renderMode() {
     const comparing = mode !== 'learn';
-    revision.textContent = comparing ? `${baseRevision} → ${headRevision}` : headRevision;
+    const selectedDiff = mode === 'diff' ? activeDiff : null;
+    const historic = !!selectedDiff && !originalComparison();
+    const files = selectedDiff?.files ?? atlasDiff.files;
+    const patchable = atlasCase.hasPatches || !!selectedDiff;
+    comparisonPanel.hidden = !selectedDiff;
+    root.querySelector('.ar-workbench').hidden = historic;
+    if (graphProject) root.querySelector('.ar-entry').hidden = historic || !graphProject.entries.length;
+    if (selectedDiff) {
+      revision.textContent = `${revisionLabel(selectedDiff.before)} → ${revisionLabel(selectedDiff.after)}`;
+      updateComparisonControls();
+    } else revision.textContent = comparing ? `${baseRevision} → ${headRevision}` : headRevision;
     context.hidden = !comparing;
-    const fileList = atlasCase?.hasPatches
-      ? `<label>Archivo modificado<select data-patch-menu><option value="">Elige un archivo</option>${atlasDiff.files.map(file => `<option>${escapeMarkup(file)}</option>`).join('')}</select></label><div class="ar-patch" aria-live="polite"></div>`
-      : `<ul>${atlasDiff.files.map(file => `<li><code>${escapeMarkup(file)}</code></li>`).join('')}</ul>`;
-    const changes = atlasDiff.files.length
-      ? `<details class="ar-changed-files"><summary>${atlasDiff.files.length === 1 ? '1 archivo cambiado' : `${atlasDiff.files.length} archivos cambiados`}</summary>${fileList}</details>`
-      : atlasCase?.hasPatches ? '<p>No hay archivos cambiados en esta comparación.</p>' : '';
+    const fileList = patchable
+      ? `<label>Archivo modificado<select data-patch-menu><option value="">Elige un archivo</option>${files.map(file => `<option>${escapeMarkup(file)}</option>`).join('')}</select></label><div class="ar-patch" aria-live="polite"></div>`
+      : `<ul>${files.map(file => `<li><code>${escapeMarkup(file)}</code></li>`).join('')}</ul>`;
+    const changes = files.length
+      ? `<details class="ar-changed-files"${selectedDiff ? ' open' : ''}><summary>${files.length === 1 ? '1 archivo cambiado' : `${files.length} archivos cambiados`}</summary>${fileList}</details>`
+      : patchable ? '<p>No hay archivos cambiados en esta comparación.</p>' : '';
     context.innerHTML = mode === 'diff'
-      ? `<strong>${escapeMarkup(atlasDiff.title)}</strong><p>${escapeMarkup(atlasDiff.explanation)}</p>${changes}`
+      ? `${historic ? '' : `<strong>${escapeMarkup(atlasDiff.title)}</strong><p>${escapeMarkup(atlasDiff.explanation)}</p>`}${changes}`
       : mode === 'review' ? `<strong>${escapeMarkup(review.title)}</strong><p>${escapeMarkup(review.description)}</p>
         <ul class="ar-review-options">${review.criteria.map(entry => `<li><button type="button" data-criterion="${escapeMarkup(entry.id)}" aria-pressed="false">${escapeMarkup(entry.label)}${entry.pending ? ' <small>· Prueba pendiente</small>' : ''}</button></li>`).join('')}</ul>${changes}` : '';
     steps.innerHTML = flow.map((item, index) => `<li><button class="ar-step" type="button" data-step="${index}">
@@ -718,6 +768,12 @@
     </button></li>`).join('') || '<li>Sin llamadas en el grafo.</li>';
     for (const button of root.querySelectorAll('[data-mode]')) button.setAttribute('aria-pressed', button.dataset.mode === mode);
     renderLayout();
+    if (selectedDiff && files.length) {
+      const menu = context.querySelector('[data-patch-menu]');
+      const file = files.includes(selectedDiff.file) ? selectedDiff.file : files[0];
+      menu.value = file;
+      showPatch(file);
+    }
     globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
   }
 
@@ -728,9 +784,19 @@
     panel.textContent = file ? 'Leyendo diff…' : '';
     if (!file) return;
     try {
-      const response = await fetch(`/api/patch?${new URLSearchParams({ file })}`);
-      const patch = await response.json();
-      if (!response.ok) throw Error(patch.error);
+      let patch;
+      if (mode === 'diff' && activeDiff && picker.kind === 'demo') {
+        patch = (activeDiff.base === picker.base ? picker.forward : picker.reverse).find(entry => entry.file.path === file);
+      } else {
+        const params = new URLSearchParams({ file });
+        if (mode === 'diff' && activeDiff) {
+          params.set('base', activeDiff.before);
+          params.set('head', activeDiff.head === 'working' ? 'working' : activeDiff.after);
+        }
+        const response = await fetch(`/api/patch?${params}`);
+        patch = await response.json();
+        if (!response.ok) throw Error(patch.error);
+      }
       if (!panel.isConnected || panel.dataset.file !== file) return;
       panel.replaceChildren();
       const metadata = document.createElement('p');
@@ -783,6 +849,45 @@
     }
   }
 
+  function historyIndex(value) {
+    return history.indexOf(picker?.kind === 'git' && value === picker.history[0]?.value ? 'HEAD' : value);
+  }
+
+  function updateComparisonControls() {
+    baseSelect.value = activeDiff.base;
+    headSelect.value = activeDiff.head;
+    const index = historyIndex(activeDiff.head);
+    baseSelect.disabled = headSelect.disabled = updatingComparison;
+    for (const button of comparisonPanel.querySelectorAll('[data-compare-move]')) {
+      const next = index + Number(button.dataset.compareMove);
+      button.disabled = updatingComparison || index < 0 || next < 0 || next >= history.length;
+    }
+  }
+
+  async function chooseComparison(base, head) {
+    updatingComparison = true;
+    updateComparisonControls();
+    comparisonStatus.textContent = 'Comparando revisiones…';
+    try {
+      let result;
+      if (picker.kind === 'demo') {
+        result = { before: base, after: head, files: base === head ? [] : atlasDiff.files };
+      } else {
+        const response = await fetch(`/api/comparison?${new URLSearchParams({ base, head })}`);
+        result = await response.json();
+        if (!response.ok) throw Error(result.error);
+      }
+      activeDiff = { ...result, base, head, file: activeDiff.file };
+      comparisonStatus.textContent = '';
+      if (mode === 'diff') renderMode();
+    } catch (error) {
+      comparisonStatus.textContent = error.message;
+    } finally {
+      updatingComparison = false;
+      updateComparisonControls();
+    }
+  }
+
   function restore(saved) {
     if (!saved || !['learn', 'diff', 'review'].includes(saved.mode)) return;
     mode = saved.mode;
@@ -806,7 +911,9 @@
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.dataset.openPatch) {
+    if (button.dataset.compareMove) {
+      chooseComparison(activeDiff.base, history[historyIndex(activeDiff.head) + Number(button.dataset.compareMove)]);
+    } else if (button.dataset.openPatch) {
       const menu = context.querySelector('[data-patch-menu]');
       menu.closest('details').open = true;
       menu.value = button.dataset.openPatch;
@@ -848,8 +955,11 @@
     save();
   });
   context.addEventListener('change', event => {
-    if (event.target.matches('[data-patch-menu]')) showPatch(event.target.value);
+    if (!event.target.matches('[data-patch-menu]')) return;
+    if (mode === 'diff' && activeDiff) activeDiff.file = event.target.value;
+    showPatch(event.target.value);
   });
+  comparisonPanel.addEventListener('change', () => chooseComparison(baseSelect.value, headSelect.value));
   function selectAnatomyEdge(index) {
     selected = Number(index);
     renderEvidence();

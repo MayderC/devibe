@@ -1,5 +1,6 @@
                                                  
 import { excerpt, readExample } from './source.js'
+import { snapshotPatch } from './diff.js'
 
 export async function supportDesk()                     {
   const [beforeRoute, afterRoute, beforeService, afterService] = await Promise.all([
@@ -41,6 +42,8 @@ export async function supportDesk()                     {
     effect: 'El mismo cuerpo antes llegaba al escritor y devolvía 201.',
     before: excerpt('route.ts', beforeRoute, 10, 9, 10), after: excerpt('route.ts', afterRoute, 11, 9, 13),
   }
+  const changed = [['route.ts', beforeRoute, afterRoute], ['ticket-service.ts', beforeService, afterService]]
+    .filter(([, before, after]) => before !== after)
 
   return {
     project: 'Support Desk', area: 'Tickets', title: 'Crear un ticket', environment: 'demo',
@@ -48,8 +51,7 @@ export async function supportDesk()                     {
     diff: {
       title: 'Validar antes de guardar',
       explanation: 'Un título de solo espacios pasa de guardarse con 201 a recibir 422 sin escritura.',
-      files: [['route.ts', beforeRoute, afterRoute], ['ticket-service.ts', beforeService, afterService]]
-        .filter(([, before, after]) => before !== after).map(([file]) => file),
+      files: changed.map(([file]) => file),
     },
     review: {
       title: 'SD-01 · Rechazar tickets con título vacío', description: 'Ticket de ejemplo',
@@ -64,6 +66,12 @@ export async function supportDesk()                     {
     },
     flow,
     error,
+    comparison: {
+      kind: 'demo', base: 'antes', head: 'después',
+      history: [{ value: 'después', label: 'Después · validación' }, { value: 'antes', label: 'Antes · versión inicial' }],
+      forward: changed.map(([file, before, after]) => snapshotPatch(file, before, after)),
+      reverse: changed.map(([file, before, after]) => snapshotPatch(file, after, before)),
+    },
     details: {
       symbol: [
         { id: 'route', label: 'postTicket', kind: 'Función', layer: 'web', step: 0, item: flow[0] },

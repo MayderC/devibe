@@ -1,3 +1,5 @@
+import type { Patch } from './diff.ts'
+
 export interface Evidence {
   file: string
   start: number
@@ -53,6 +55,15 @@ export interface Criterion {
   pending?: { title: string; explanation: string }
 }
 
+export interface RevisionChoice {
+  value: string
+  label: string
+}
+
+export type ComparisonPicker =
+  | { kind: 'git'; base: string; head: string; refs: RevisionChoice[]; history: RevisionChoice[] }
+  | { kind: 'demo'; base: string; head: string; history: RevisionChoice[]; forward: Patch[]; reverse: Patch[] }
+
 export interface AtlasCase {
   project: string
   area: string
@@ -70,4 +81,5 @@ export interface AtlasCase {
   details: { call: Detail[]; symbol: Detail[] }
   graph?: { selected: string; entries: { id: string; label: string; file: string }[] }
   hasPatches?: boolean
+  comparison?: ComparisonPicker
 }

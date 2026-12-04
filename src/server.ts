@@ -47,7 +47,8 @@ export function renderPage(atlasCase: AtlasCase, markup: string) {
 
 export interface InspectionRoutes {
   flow?: (entry: string) => Promise<FlowStep[] | undefined>
-  patch?: (file: string) => Promise<Patch> | undefined
+  patch?: (file: string, pair?: { base: string; head: string }) => Promise<Patch | undefined> | undefined
+  compare?: (base: string, head: string) => Promise<{ before: string; after: string; files: string[] }>
 }
 
 export async function startServer(atlasCase: AtlasCase, inspection: InspectionRoutes = {}) {
@@ -89,11 +90,20 @@ export async function startServer(atlasCase: AtlasCase, inspection: InspectionRo
       }
     } else if (target.pathname === '/api/case') {
       response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(json)
-    } else if (target.pathname === '/api/flow' || target.pathname === '/api/patch') {
+    } else if (['/api/flow', '/api/patch', '/api/comparison'].includes(target.pathname)) {
+      const base = target.searchParams.get('base')
+      const head = target.searchParams.get('head')
+      const pair = base && head ? { base, head } : undefined
+      if (!pair && (target.pathname === '/api/comparison' || base !== null || head !== null)) {
+        sendJson(400, { error: 'Selecciona las dos revisiones.' })
+        return
+      }
       try {
         const result = target.pathname === '/api/flow'
           ? await inspection.flow?.(target.searchParams.get('entry') ?? '')
-          : await inspection.patch?.(target.searchParams.get('file') ?? '')
+          : target.pathname === '/api/comparison'
+            ? await inspection.compare?.(base!, head!)
+            : await inspection.patch?.(target.searchParams.get('file') ?? '', pair)
         if (result) sendJson(200, result)
         else sendJson(404, { error: 'Esta selección no está disponible.' })
       } catch {

@@ -59,3 +59,20 @@ export function parsePatch(file            , output        )        {
   }
   return patch
 }
+
+export function snapshotPatch(path        , before        , after        )        {
+  const split = (text        ) => text ? text.replace(/\r?\n$/, '').split(/\r?\n/) : []
+  const left = split(before)
+  const right = split(after)
+  let start = 0
+  let end = 0
+  while (start < Math.min(left.length, right.length) && left[start] === right[start]) start++
+  while (end < Math.min(left.length, right.length) - start && left[left.length - end - 1] === right[right.length - end - 1]) end++
+  const lines = [
+    ...left.slice(0, start).map(line => ` ${line}`),
+    ...left.slice(start, left.length - end).map(line => `-${line}`),
+    ...right.slice(start, right.length - end).map(line => `+${line}`),
+    ...left.slice(left.length - end).map(line => ` ${line}`),
+  ]
+  return parsePatch({ path, status: 'M' }, [`@@ -${left.length ? 1 : 0},${left.length} +${right.length ? 1 : 0},${right.length} @@`, ...lines].join('\n'))
+}

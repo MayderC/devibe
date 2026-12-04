@@ -32,7 +32,7 @@ Desde la carpeta del repo, con Git y la CLI de Graphify Labs disponibles:
 npx @mayder/devibe open .
 ```
 
-DeVibe ejecuta Graphify con `--code-only` o puede reutilizar un grafo existente de la misma versión con `--graph graphify-out/graph.json`. **Entender** muestra las llamadas extraídas e inferidas con sus referencias cuando están disponibles. **Ver cambios** compara `HEAD` con el árbol de trabajo. Usa `--base <ref>` para elegir otra base y `--no-browser` para imprimir la URL sin abrir el navegador. [Graphify Labs](https://github.com/Graphify-Labs/graphify)
+DeVibe ejecuta Graphify con `--code-only` o puede reutilizar un grafo existente de la misma versión con `--graph graphify-out/graph.json`. **Entender** muestra las llamadas extraídas e inferidas con sus referencias cuando están disponibles. **Ver cambios** abre por defecto `HEAD → Cambios locales`. Usa **Base** y **Comparar con** para elegir ramas o commits. **Anterior** y **Siguiente** recorren el historial de `HEAD`. También puedes iniciar con `--base <ref>` y usar `--no-browser` para imprimir la URL. [Graphify Labs](https://github.com/Graphify-Labs/graphify) · [Probar el comparador](https://devibe-xi.vercel.app/demo/?view=diff)
 
 ```sh
 npx @mayder/devibe open . --base main

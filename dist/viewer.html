@@ -20,6 +20,17 @@
       <button type="button" data-mode="diff" aria-pressed="false">Ver cambios</button>
       <button type="button" data-mode="review" aria-pressed="false">Revisar</button>
     </nav>
+    <section class="ar-compare" aria-label="Comparador de revisiones" hidden>
+      <div class="ar-compare-controls">
+        <label>Base <select data-compare-base></select></label>
+        <label>Comparar con <select data-compare-head></select></label>
+        <div class="ar-compare-navigation" role="group" aria-label="Recorrer commits">
+          <button type="button" data-compare-move="1">Anterior</button>
+          <button type="button" data-compare-move="-1">Siguiente</button>
+        </div>
+      </div>
+      <p data-compare-status role="status"></p>
+    </section>
     <div class="ar-context" hidden></div>
     <div class="ar-workbench">
       <section class="ar-flow" aria-labelledby="ar-flow-title">
@@ -177,6 +188,15 @@
   #atlas-review .ar-nav button[aria-pressed="true"] { border-bottom-color: var(--ar-green); color: var(--ar-green); font-weight: 700; }
   #atlas-review .ar-context { margin-bottom: 13px; padding: 11px 13px; border: 1px solid var(--ar-line); border-left: 3px solid var(--ar-green); border-radius: 8px; background: var(--ar-paper); }
   #atlas-review .ar-context p { margin-top: 3px; color: var(--ar-sub); }
+  #atlas-review .ar-compare { margin-bottom: 12px; padding: 12px; border: 1px solid var(--ar-line); border-radius: 8px; background: var(--ar-paper); }
+  #atlas-review .ar-compare-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+  #atlas-review .ar-compare label { display: grid; flex: 1 1 185px; min-width: 0; gap: 4px; font-size: 12px; color: var(--ar-sub); }
+  #atlas-review .ar-compare select { width: 100%; min-width: 0; }
+  #atlas-review .ar-compare-navigation { display: flex; gap: 4px; }
+  #atlas-review .ar-compare-navigation button { padding: 6px 8px; border: 1px solid var(--ar-line); border-radius: 5px; background: var(--ar-paper); color: var(--ar-ink); font-size: 12px; }
+  #atlas-review .ar-compare-navigation button:disabled { opacity: .5; cursor: default; }
+  #atlas-review .ar-compare p { margin-top: 4px; color: var(--ar-sub); font-size: 12px; }
+  #atlas-review .ar-compare p:empty { display: none; }
   #atlas-review .ar-changed-files { margin-top: 6px; color: var(--ar-sub); }
   #atlas-review .ar-changed-files summary { cursor: pointer; }
   #atlas-review .ar-changed-files ul { padding-inline-start: 21px; }
@@ -331,6 +351,10 @@
   const steps = root.querySelector('.ar-steps');
   const evidence = root.querySelector('.ar-evidence');
   const context = root.querySelector('.ar-context');
+  const comparisonPanel = root.querySelector('.ar-compare');
+  const baseSelect = comparisonPanel.querySelector('[data-compare-base]');
+  const headSelect = comparisonPanel.querySelector('[data-compare-head]');
+  const comparisonStatus = comparisonPanel.querySelector('[data-compare-status]');
   const revision = root.querySelector('.ar-revision code');
   const map = root.querySelector('.ar-map');
   const anatomy = root.querySelector('.ar-anatomy');
@@ -376,6 +400,22 @@
   const headRevision = revisionLabel(atlasCase.head);
   const escapeMarkup = value => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const { diff: atlasDiff, review } = atlasCase;
+  const picker = atlasCase.comparison;
+  let activeDiff = picker && { base: picker.base, head: picker.head, before: atlasCase.base, after: atlasCase.head, files: atlasDiff.files };
+  let updatingComparison = false;
+  const history = picker?.kind === 'git' ? ['working', 'HEAD', ...picker.history.slice(1).map(commit => commit.value)] : picker?.history.map(commit => commit.value) ?? [];
+  const originalComparison = () => !activeDiff || (activeDiff.before === atlasCase.base && activeDiff.after === atlasCase.head);
+  if (picker) {
+    const choices = picker.kind === 'git'
+      ? [{ value: 'HEAD', label: 'HEAD · commit actual' }, ...picker.refs, ...picker.history]
+      : picker.history;
+    if (!choices.some(choice => choice.value === picker.base)) choices.push({ value: picker.base, label: revisionLabel(picker.base) });
+    for (const { value, label } of choices) {
+      baseSelect.add(new Option(label, value));
+      headSelect.add(new Option(label, value));
+    }
+    if (picker.kind === 'git') headSelect.add(new Option('Cambios locales', 'working'), 0);
+  }
   if (atlasCase) {
     root.querySelector('[data-case-project]').textContent = atlasCase.project;
     root.querySelector('[data-case-area]').textContent = atlasCase.area;
@@ -409,7 +449,7 @@
   const cameras = { diagonal: [-34, 34], opposite: [29, 31], high: [-21, 59] };
   const { error: errorBranch, details } = atlasCase;
   const catalogue = new Map(Object.values(details).flat().map(entry => [entry.id, entry]));
-  let mode = 'learn';
+  let mode = new URLSearchParams(window.location.search).get('view') === 'diff' ? 'diff' : 'learn';
   let layout = graphProject && !graphProject.entries.length ? 'steps' : 'iso';
   let selected = graphProject ? 0 : 1;
   let selectedDetail = null;
@@ -671,16 +711,26 @@
 
   function renderMode() {
     const comparing = mode !== 'learn';
-    revision.textContent = comparing ? `${baseRevision} → ${headRevision}` : headRevision;
+    const selectedDiff = mode === 'diff' ? activeDiff : null;
+    const historic = !!selectedDiff && !originalComparison();
+    const files = selectedDiff?.files ?? atlasDiff.files;
+    const patchable = atlasCase.hasPatches || !!selectedDiff;
+    comparisonPanel.hidden = !selectedDiff;
+    root.querySelector('.ar-workbench').hidden = historic;
+    if (graphProject) root.querySelector('.ar-entry').hidden = historic || !graphProject.entries.length;
+    if (selectedDiff) {
+      revision.textContent = `${revisionLabel(selectedDiff.before)} → ${revisionLabel(selectedDiff.after)}`;
+      updateComparisonControls();
+    } else revision.textContent = comparing ? `${baseRevision} → ${headRevision}` : headRevision;
     context.hidden = !comparing;
-    const fileList = atlasCase?.hasPatches
-      ? `<label>Archivo modificado<select data-patch-menu><option value="">Elige un archivo</option>${atlasDiff.files.map(file => `<option>${escapeMarkup(file)}</option>`).join('')}</select></label><div class="ar-patch" aria-live="polite"></div>`
-      : `<ul>${atlasDiff.files.map(file => `<li><code>${escapeMarkup(file)}</code></li>`).join('')}</ul>`;
-    const changes = atlasDiff.files.length
-      ? `<details class="ar-changed-files"><summary>${atlasDiff.files.length === 1 ? '1 archivo cambiado' : `${atlasDiff.files.length} archivos cambiados`}</summary>${fileList}</details>`
-      : atlasCase?.hasPatches ? '<p>No hay archivos cambiados en esta comparación.</p>' : '';
+    const fileList = patchable
+      ? `<label>Archivo modificado<select data-patch-menu><option value="">Elige un archivo</option>${files.map(file => `<option>${escapeMarkup(file)}</option>`).join('')}</select></label><div class="ar-patch" aria-live="polite"></div>`
+      : `<ul>${files.map(file => `<li><code>${escapeMarkup(file)}</code></li>`).join('')}</ul>`;
+    const changes = files.length
+      ? `<details class="ar-changed-files"${selectedDiff ? ' open' : ''}><summary>${files.length === 1 ? '1 archivo cambiado' : `${files.length} archivos cambiados`}</summary>${fileList}</details>`
+      : patchable ? '<p>No hay archivos cambiados en esta comparación.</p>' : '';
     context.innerHTML = mode === 'diff'
-      ? `<strong>${escapeMarkup(atlasDiff.title)}</strong><p>${escapeMarkup(atlasDiff.explanation)}</p>${changes}`
+      ? `${historic ? '' : `<strong>${escapeMarkup(atlasDiff.title)}</strong><p>${escapeMarkup(atlasDiff.explanation)}</p>`}${changes}`
       : mode === 'review' ? `<strong>${escapeMarkup(review.title)}</strong><p>${escapeMarkup(review.description)}</p>
         <ul class="ar-review-options">${review.criteria.map(entry => `<li><button type="button" data-criterion="${escapeMarkup(entry.id)}" aria-pressed="false">${escapeMarkup(entry.label)}${entry.pending ? ' <small>· Prueba pendiente</small>' : ''}</button></li>`).join('')}</ul>${changes}` : '';
     steps.innerHTML = flow.map((item, index) => `<li><button class="ar-step" type="button" data-step="${index}">
@@ -690,6 +740,12 @@
     </button></li>`).join('') || '<li>Sin llamadas en el grafo.</li>';
     for (const button of root.querySelectorAll('[data-mode]')) button.setAttribute('aria-pressed', button.dataset.mode === mode);
     renderLayout();
+    if (selectedDiff && files.length) {
+      const menu = context.querySelector('[data-patch-menu]');
+      const file = files.includes(selectedDiff.file) ? selectedDiff.file : files[0];
+      menu.value = file;
+      showPatch(file);
+    }
     globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
   }
 
@@ -700,9 +756,19 @@
     panel.textContent = file ? 'Leyendo diff…' : '';
     if (!file) return;
     try {
-      const response = await fetch(`/api/patch?${new URLSearchParams({ file })}`);
-      const patch = await response.json();
-      if (!response.ok) throw Error(patch.error);
+      let patch;
+      if (mode === 'diff' && activeDiff && picker.kind === 'demo') {
+        patch = (activeDiff.base === picker.base ? picker.forward : picker.reverse).find(entry => entry.file.path === file);
+      } else {
+        const params = new URLSearchParams({ file });
+        if (mode === 'diff' && activeDiff) {
+          params.set('base', activeDiff.before);
+          params.set('head', activeDiff.head === 'working' ? 'working' : activeDiff.after);
+        }
+        const response = await fetch(`/api/patch?${params}`);
+        patch = await response.json();
+        if (!response.ok) throw Error(patch.error);
+      }
       if (!panel.isConnected || panel.dataset.file !== file) return;
       panel.replaceChildren();
       const metadata = document.createElement('p');
@@ -755,6 +821,45 @@
     }
   }
 
+  function historyIndex(value) {
+    return history.indexOf(picker?.kind === 'git' && value === picker.history[0]?.value ? 'HEAD' : value);
+  }
+
+  function updateComparisonControls() {
+    baseSelect.value = activeDiff.base;
+    headSelect.value = activeDiff.head;
+    const index = historyIndex(activeDiff.head);
+    baseSelect.disabled = headSelect.disabled = updatingComparison;
+    for (const button of comparisonPanel.querySelectorAll('[data-compare-move]')) {
+      const next = index + Number(button.dataset.compareMove);
+      button.disabled = updatingComparison || index < 0 || next < 0 || next >= history.length;
+    }
+  }
+
+  async function chooseComparison(base, head) {
+    updatingComparison = true;
+    updateComparisonControls();
+    comparisonStatus.textContent = 'Comparando revisiones…';
+    try {
+      let result;
+      if (picker.kind === 'demo') {
+        result = { before: base, after: head, files: base === head ? [] : atlasDiff.files };
+      } else {
+        const response = await fetch(`/api/comparison?${new URLSearchParams({ base, head })}`);
+        result = await response.json();
+        if (!response.ok) throw Error(result.error);
+      }
+      activeDiff = { ...result, base, head, file: activeDiff.file };
+      comparisonStatus.textContent = '';
+      if (mode === 'diff') renderMode();
+    } catch (error) {
+      comparisonStatus.textContent = error.message;
+    } finally {
+      updatingComparison = false;
+      updateComparisonControls();
+    }
+  }
+
   function restore(saved) {
     if (!saved || !['learn', 'diff', 'review'].includes(saved.mode)) return;
     mode = saved.mode;
@@ -778,7 +883,9 @@
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.dataset.openPatch) {
+    if (button.dataset.compareMove) {
+      chooseComparison(activeDiff.base, history[historyIndex(activeDiff.head) + Number(button.dataset.compareMove)]);
+    } else if (button.dataset.openPatch) {
       const menu = context.querySelector('[data-patch-menu]');
       menu.closest('details').open = true;
       menu.value = button.dataset.openPatch;
@@ -820,8 +927,11 @@
     save();
   });
   context.addEventListener('change', event => {
-    if (event.target.matches('[data-patch-menu]')) showPatch(event.target.value);
+    if (!event.target.matches('[data-patch-menu]')) return;
+    if (mode === 'diff' && activeDiff) activeDiff.file = event.target.value;
+    showPatch(event.target.value);
   });
+  comparisonPanel.addEventListener('change', () => chooseComparison(baseSelect.value, headSelect.value));
   function selectAnatomyEdge(index) {
     selected = Number(index);
     renderEvidence();
