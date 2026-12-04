@@ -1,6 +1,6 @@
 {
   "name": "@mayder/devibe",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Entiende qué escribió tu IA y revisa sus cambios en tu repo local.",
   "type": "module",
   "bin": {

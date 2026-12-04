@@ -44,4 +44,4 @@ El visor ofrece tema claro verde lima y tema oscuro. El tema de código **DeVibe
 
 ## Estado
 
-La primera versión explora llamadas estáticas y cambios locales. El mapa isométrico está disponible en la demo de Support Desk. La agrupación automática y las explicaciones gráficas de funciones están en el plan de Learn.
+DeVibe explora llamadas estáticas y cambios locales. En un repo abierto con Graphify puedes alternar entre **Isométrico**, **Anatomy** y **Pasos**. Las explicaciones de funciones con IA siguen en el plan de Learn.

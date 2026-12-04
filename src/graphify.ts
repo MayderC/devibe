@@ -3,15 +3,25 @@ import { access, mkdtemp, readFile, realpath, rm, stat } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
-import type { AtlasCase, Evidence, FlowStep } from './model.ts'
+import type { AtlasCase, CallSymbol, Evidence, FlowStep, SymbolKind } from './model.ts'
 import { excerpt, LocalGitSource } from './source.ts'
 
 const exec = promisify(execFile)
 
-interface SymbolNode {
-  id: string
-  label: string
+interface SymbolNode extends CallSymbol {
   file?: string
+}
+
+const declaredKinds: ReadonlySet<unknown> = new Set(['function', 'method', 'class', 'module', 'database', 'network'])
+
+function symbolKind(label: string, declared: unknown): SymbolKind {
+  if (declaredKinds.has(declared)) return declared as SymbolKind
+  if (/^(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\//i.test(label)) return 'database'
+  if (/^https?:\/\//i.test(label)) return 'network'
+  if (/^(?:[\w$]+)?\.[\w$]+\(\)$/.test(label)) return 'method'
+  if (/^[\w$]+\(\)$/.test(label)) return 'function'
+  if (/\.[cm]?[jt]sx?$|\.(?:py|rs|go|java|rb|php|cpp|cs)$/i.test(label)) return 'module'
+  return 'symbol'
 }
 
 interface CallEdge {
@@ -29,7 +39,7 @@ export function parseGraph(value: unknown) {
   const nodes = new Map<string, SymbolNode>()
   for (const node of value.nodes) {
     if (!node || typeof node.id !== 'string' || typeof node.label !== 'string') continue
-    nodes.set(node.id, { id: node.id, label: node.label, file: typeof node.source_file === 'string' ? node.source_file : undefined })
+    nodes.set(node.id, { id: node.id, label: node.label, kind: symbolKind(node.label, node.kind ?? node.type), file: typeof node.source_file === 'string' ? node.source_file : undefined })
   }
   const outgoing = new Map<string, CallEdge[]>()
   for (const edge of value.links) {
@@ -122,7 +132,11 @@ export async function openGraphProject(path: string, options: { graph?: string; 
       const changedLine = patch?.hunks.some(hunk => hunk.lines.some(line => line.kind === 'add' && line.after === after?.focus))
       const change = changedLine ? 'Línea añadida o editada' : file ? 'Archivo en el diff' : after ? 'Fuera del diff' : 'Sin ubicación verificada'
       const description = `Graphify relaciona ${from.label} con ${to.label}.`
-      return { title: to.label, symbol: `${from.label} → ${to.label}`, icon: 'arrow-right-left', change, explanation: description, effect: `${description} ${change}.`, after, provenance: edge.provenance }
+      return {
+        title: to.label, symbol: `${from.label} → ${to.label}`, icon: 'arrow-right-left', change,
+        explanation: description, effect: `${description} ${change}.`, after, provenance: edge.provenance,
+        call: { from: { id: from.id, label: from.label, kind: from.kind }, to: { id: to.id, label: to.label, kind: to.kind } },
+      }
     }))
   }
 

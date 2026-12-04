@@ -1,6 +1,6 @@
 <section id="atlas-review" aria-label="DeVibe, explorador de código local">
   <header class="ar-bar">
-    <div class="ar-brand"><span class="ar-mark" aria-hidden="true"><i data-lucide="route"></i></span><strong>DeVibe</strong></div>
+    <div class="ar-brand"><span class="ar-mark" aria-hidden="true">D</span><strong>DeVibe</strong></div>
     <div class="ar-project"><span data-case-project>Proyecto</span><span aria-hidden="true">/</span><span data-case-area>Recorrido</span></div>
     <span class="ar-local"><i data-lucide="hard-drive" aria-hidden="true"></i> <span data-case-environment></span></span>
     <label class="ar-preference">Tema <select data-ui-theme aria-label="Tema de la interfaz"><option value="auto">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
@@ -27,6 +27,7 @@
           <h3 id="ar-flow-title">Recorrido</h3>
           <div class="ar-layout" role="group" aria-label="Vista del recorrido">
             <button type="button" data-layout="iso" aria-pressed="true">Isométrico</button>
+            <button type="button" data-layout="anatomy" aria-pressed="false" hidden>Anatomy</button>
             <button type="button" data-layout="steps" aria-pressed="false">Pasos</button>
           </div>
         </div>
@@ -58,6 +59,19 @@
           </div>
           <div class="ar-detail-list" hidden></div>
         </div>
+        <section class="ar-anatomy" aria-label="Mapa de llamadas" hidden>
+          <header><p>El trazo discontinuo indica una conexión inferida o sin clasificar.<span data-cycle-note hidden> La flecha curva señala un ciclo de llamadas.</span></p>
+            <label hidden>Cámara <select data-graph-camera><option value="diagonal">Diagonal</option><option value="opposite">Lado opuesto</option><option value="high">Elevada</option></select></label>
+          </header>
+          <p class="ar-anatomy-status" role="status"></p>
+          <div class="ar-anatomy-scroll" tabindex="0" role="region" aria-label="Mapa de llamadas desplazable">
+            <div class="ar-anatomy-stage">
+              <svg aria-hidden="true" focusable="false"></svg>
+              <div class="ar-anatomy-pins"></div>
+            </div>
+          </div>
+          <label class="ar-anatomy-picker">Conexión <select data-anatomy-select></select></label>
+        </section>
         <ol class="ar-steps" hidden></ol>
       </section>
       <aside class="ar-inspector" aria-labelledby="ar-inspector-title">
@@ -145,7 +159,7 @@
   #atlas-review .ar-bar { min-height: 58px; padding: 9px 23px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; background: var(--ar-paper); border-bottom: 1px solid var(--ar-line); }
   #atlas-review :is(.ar-brand,.ar-project,.ar-local,.ar-revision) { display: inline-flex; align-items: center; gap: 8px; }
   #atlas-review .ar-brand strong { font-size: 19px; letter-spacing: -.04em; }
-  #atlas-review .ar-mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 7px; background: var(--ar-selection); color: var(--ar-green); }
+  #atlas-review .ar-mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 7px; background: var(--ar-selection); color: var(--ar-green); font-weight: 800; }
   #atlas-review .ar-project { color: var(--ar-sub); font-size: 13px; flex-wrap: wrap; }
   #atlas-review .ar-local { margin-inline-start: auto; color: var(--ar-sub); font-size: 12px; }
   #atlas-review .ar-preference { display: flex; align-items: center; gap: 6px; color: var(--ar-sub); font-size: 12px; }
@@ -209,6 +223,42 @@
   #atlas-review .ar-filters input { accent-color: var(--ar-green); }
   #atlas-review .ar-scene { position: relative; aspect-ratio: 420 / 292; background: var(--ar-map-ground); }
   #atlas-review .ar-world, #atlas-review .ar-pins { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  #atlas-review .ar-anatomy { min-width: 0; color: var(--ar-ink); }
+  #atlas-review .ar-anatomy header { padding: 8px 12px; border-bottom: 1px solid var(--ar-line); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #atlas-review .ar-anatomy header label { display: flex; align-items: center; gap: 4px; color: var(--ar-sub); font-size: 12px; }
+  #atlas-review .ar-anatomy p { margin: 0; color: var(--ar-sub); font-size: 12px; }
+  #atlas-review .ar-anatomy-status:not(:empty) { padding: 12px 14px; }
+  #atlas-review .ar-anatomy-scroll { overflow: auto; background: var(--ar-map-ground); }
+  #atlas-review .ar-anatomy-stage { min-width: 520px; position: relative; }
+  #atlas-review .ar-anatomy-stage[data-graph-view="anatomy"] { background: radial-gradient(circle, var(--ar-line) 1px, transparent 1px) 0 0 / 20px 20px, var(--ar-paper); }
+  #atlas-review .ar-anatomy-stage[data-graph-view="iso"] .ar-floor { fill: var(--ar-map-ground); }
+  #atlas-review .ar-anatomy-stage svg, #atlas-review .ar-anatomy-pins { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #atlas-review .ar-anatomy-pins { pointer-events: none; }
+  #atlas-review .ar-anatomy-pins button { position: absolute; translate: -50% 0; pointer-events: auto; display: grid; min-width: 80px; max-width: 132px; padding: 4px 8px; border: 1px solid var(--ar-line); border-radius: 5px; background: var(--ar-paper); color: var(--ar-ink); }
+  #atlas-review .ar-anatomy-pins strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 620 12px var(--ar-mono); }
+  #atlas-review .ar-anatomy-pins small { color: var(--ar-sub); font-size: 11px; line-height: 1.3; }
+  #atlas-review .ar-anatomy-pins button[data-anatomy-root] { border-color: var(--ar-map-line); }
+  #atlas-review .ar-anatomy-pins button[data-active] { background: var(--ar-selection); border-color: var(--ar-green); }
+  #atlas-review .ar-anatomy-wire { fill: none; stroke: var(--ar-map-line); stroke-width: 1.5; stroke-linejoin: round; }
+  #atlas-review .ar-anatomy-uncertain .ar-anatomy-wire { stroke-dasharray: 4 4; }
+  #atlas-review .ar-anatomy-edge[data-active] .ar-anatomy-wire, #atlas-review .ar-anatomy-edge:hover .ar-anatomy-wire { stroke: var(--ar-green); stroke-width: 2.5; }
+  #atlas-review .ar-anatomy-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
+  #atlas-review .ar-anatomy-cycle .ar-anatomy-wire { stroke: var(--ar-amber); }
+  #atlas-review .ar-anatomy-object { pointer-events: none; --ar-piece: light-dark(#b8c3b0,#435348); --ar-piece-top: light-dark(#e1e9d8,#65746a); }
+  #atlas-review .ar-anatomy-object[data-kind="function"] { --ar-piece: light-dark(#afc584,#4e6540); --ar-piece-top: light-dark(#e0eab6,#82975f); }
+  #atlas-review .ar-anatomy-object:is([data-kind="method"],[data-kind="class"]) { --ar-piece: light-dark(#91aeb8,#405e68); --ar-piece-top: light-dark(#c6dde2,#6a8c96); }
+  #atlas-review .ar-anatomy-object[data-kind="database"] { --ar-piece: light-dark(#c6a879,#6e543c); --ar-piece-top: light-dark(#eddbad,#9c8057); }
+  #atlas-review .ar-anatomy-object[data-kind="network"] { --ar-piece: light-dark(#b2a7c6,#5f4d72); --ar-piece-top: light-dark(#dfd5eb,#8f78a6); }
+  #atlas-review .ar-anatomy-glyph circle { fill: var(--ar-paper); stroke: var(--ar-line); }
+  #atlas-review .ar-anatomy-glyph path { fill: none; stroke: var(--ar-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #atlas-review .ar-anatomy-stage .iso-fill { fill: var(--ar-piece); }
+  #atlas-review .ar-anatomy-stage .iso-top { fill: var(--ar-piece-top); }
+  #atlas-review .ar-anatomy-stage .iso-shade { fill: black; opacity: .07; }
+  #atlas-review .ar-anatomy-stage .iso-shade[data-shade="2"] { opacity: .18; }
+  #atlas-review .ar-anatomy-stage .iso-line { fill: none; stroke: var(--ar-map-line); stroke-width: .85; }
+  #atlas-review .ar-anatomy-stage .iso-bevel { stroke: var(--ar-piece-top); }
+  #atlas-review .ar-anatomy-picker { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--ar-line); padding: 10px 14px; font-size: 13px; }
+  #atlas-review .ar-anatomy-picker select { min-width: 0; max-width: 100%; }
   #atlas-review .ar-pins { pointer-events: none; }
   #atlas-review .ar-pin { position: absolute; display: grid; justify-items: center; width: max-content; min-width: 60px; max-width: 32%; transform: translate(-50%,-50%); padding: 4px 6px; text-align: center; border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); pointer-events: auto; }
   #atlas-review .ar-pin strong { font-size: 12px; line-height: 1.15; }
@@ -283,6 +333,17 @@
   const context = root.querySelector('.ar-context');
   const revision = root.querySelector('.ar-revision code');
   const map = root.querySelector('.ar-map');
+  const anatomy = root.querySelector('.ar-anatomy');
+  const anatomyStage = anatomy.querySelector('.ar-anatomy-stage');
+  const anatomyStatus = anatomy.querySelector('.ar-anatomy-status');
+  const anatomySelect = anatomy.querySelector('[data-anatomy-select]');
+  const graphCamera = anatomy.querySelector('[data-graph-camera]');
+  const cycleNote = anatomy.querySelector('[data-cycle-note]');
+  let anatomyModule;
+  let anatomyFlow;
+  let anatomyView;
+  let anatomyCamera;
+  let anatomyRequest = 0;
   const world = map.querySelector('.ar-world');
   const pins = map.querySelector('.ar-pins');
   const detailList = map.querySelector('.ar-detail-list');
@@ -325,7 +386,8 @@
     map.querySelector('.ar-map-return').textContent = atlasCase.labels.response;
   }
   if (graphProject) {
-    root.querySelector('.ar-layout').hidden = true;
+    root.querySelector('[data-layout="iso"]').hidden = graphProject.entries.length === 0;
+    root.querySelector('[data-layout="anatomy"]').hidden = graphProject.entries.length === 0;
     root.querySelector('#ar-flow-title').textContent = 'Llamadas detectadas';
     steps.setAttribute('data-static', '');
     root.querySelector('.ar-entry').hidden = graphProject.entries.length === 0;
@@ -348,7 +410,7 @@
   const { error: errorBranch, details } = atlasCase;
   const catalogue = new Map(Object.values(details).flat().map(entry => [entry.id, entry]));
   let mode = 'learn';
-  let layout = graphProject ? 'steps' : 'iso';
+  let layout = graphProject && !graphProject.entries.length ? 'steps' : 'iso';
   let selected = graphProject ? 0 : 1;
   let selectedDetail = null;
   let detail = 'module';
@@ -555,13 +617,55 @@
     for (const button of root.querySelectorAll('[data-step]')) button.setAttribute('aria-pressed', Number(button.dataset.step) === selected);
     for (const button of detailList.querySelectorAll('[data-entry]')) button.setAttribute('aria-pressed', button.dataset.entry === selectedDetail);
     for (const button of context.querySelectorAll('[data-criterion]')) button.setAttribute('aria-pressed', button.dataset.criterion === criterion);
+    if (!anatomy.hidden && anatomyFlow === flow) {
+      anatomySelect.value = selected;
+      for (const edge of anatomyStage.querySelectorAll('.ar-anatomy-edge')) edge.toggleAttribute('data-active', Number(edge.dataset.anatomyEdge) === selected);
+      for (const node of anatomyStage.querySelectorAll('[data-anatomy-indices]')) {
+        node.toggleAttribute('data-active', node.dataset.anatomyIndices.split(' ').includes(String(selected)));
+      }
+    }
+  }
+
+  async function showGraphMap() {
+    const request = ++anatomyRequest;
+    const view = layout;
+    const currentCamera = view === 'iso' ? camera : null;
+    graphCamera.closest('label').hidden = view !== 'iso';
+    if (anatomyFlow === flow && anatomyView === view && anatomyCamera === currentCamera) return;
+    const currentFlow = flow;
+    anatomyStage.parentElement.hidden = true;
+    anatomySelect.closest('label').hidden = true;
+    anatomyStatus.textContent = 'Dibujando las llamadas…';
+    try {
+      anatomyModule ??= await import('./anatomy.mjs');
+      if (request !== anatomyRequest || anatomy.hidden) return;
+      const edges = anatomyModule.renderGraphMap(anatomyStage, currentFlow, graphProject.selected, { view, camera: currentCamera });
+      cycleNote.hidden = !edges?.some(edge => edge.cycle);
+      anatomyStatus.textContent = edges ? '' : 'No hay conexiones disponibles para este punto de entrada.';
+      anatomyStage.parentElement.hidden = !edges;
+      anatomySelect.closest('label').hidden = !edges;
+      if (edges) {
+        anatomySelect.replaceChildren(...edges.map(({ index, cycle }) => new Option(`${currentFlow[index].symbol}${cycle ? ' · Ciclo' : ''}`, index)));
+        anatomyFlow = currentFlow;
+        anatomyView = view;
+        anatomyCamera = currentCamera;
+        renderEvidence();
+      }
+    } catch {
+      if (request !== anatomyRequest || anatomy.hidden) return;
+      anatomyStatus.textContent = 'No se pudo cargar el mapa. Puedes seguir explorando en Pasos.';
+    }
   }
 
   function renderLayout() {
-    map.hidden = layout !== 'iso';
-    steps.hidden = layout !== 'steps';
-    for (const button of root.querySelectorAll('[data-layout]')) button.setAttribute('aria-pressed', button.dataset.layout === layout);
-    if (layout === 'iso') renderScene();
+    const currentLayout = graphProject && mode !== 'learn' ? 'steps' : layout;
+    if (graphProject) root.querySelector('.ar-layout').hidden = mode !== 'learn';
+    map.hidden = !!graphProject || currentLayout !== 'iso';
+    steps.hidden = currentLayout !== 'steps';
+    anatomy.hidden = !graphProject || currentLayout === 'steps';
+    for (const button of root.querySelectorAll('[data-layout]')) button.setAttribute('aria-pressed', button.dataset.layout === currentLayout);
+    if (!map.hidden) renderScene();
+    if (!anatomy.hidden) showGraphMap();
     renderEvidence();
   }
 
@@ -654,7 +758,7 @@
   function restore(saved) {
     if (!saved || !['learn', 'diff', 'review'].includes(saved.mode)) return;
     mode = saved.mode;
-    if (!graphProject && ['iso', 'steps'].includes(saved.layout)) layout = saved.layout;
+    if (['steps', 'iso'].includes(saved.layout) || (graphProject && saved.layout === 'anatomy')) layout = saved.layout;
     if (Object.hasOwn(cameras, saved.camera ?? '')) camera = saved.camera;
     if (saved.detail === 'module' || Object.hasOwn(details, saved.detail ?? '')) detail = saved.detail;
     for (const layer of Object.keys(layers)) if (typeof saved.layers?.[layer] === 'boolean') layers[layer] = saved.layers[layer];
@@ -662,6 +766,7 @@
     selectedDetail = catalogue.has(saved.selectedDetail) ? saved.selectedDetail : null;
     if (mode === 'review' && review.criteria.some(entry => entry.id === saved.criterion)) criterion = saved.criterion;
     map.querySelector('[data-camera]').value = camera;
+    graphCamera.value = camera;
     map.querySelector('[data-detail]').value = detail;
     for (const input of map.querySelectorAll('[data-layer]')) input.checked = layers[input.dataset.layer];
   }
@@ -716,6 +821,20 @@
   });
   context.addEventListener('change', event => {
     if (event.target.matches('[data-patch-menu]')) showPatch(event.target.value);
+  });
+  function selectAnatomyEdge(index) {
+    selected = Number(index);
+    renderEvidence();
+    save();
+  }
+  anatomySelect.addEventListener('change', () => selectAnatomyEdge(anatomySelect.value));
+  graphCamera.addEventListener('change', () => {
+    camera = graphCamera.value;
+    showGraphMap();
+    save();
+  });
+  anatomyStage.addEventListener('click', event => {
+    if (event.target.matches('.ar-anatomy-hit')) selectAnatomyEdge(event.target.dataset.anatomyEdge);
   });
   entrySelect.addEventListener('change', async () => {
     const oldValue = graphProject.selected;

@@ -18,6 +18,15 @@ export interface FlowStep extends Step {
   symbol: string
   icon: string
   change: string
+  call?: { from: CallSymbol; to: CallSymbol }
+}
+
+export type SymbolKind = 'function' | 'method' | 'class' | 'module' | 'database' | 'network' | 'symbol'
+
+export interface CallSymbol {
+  id: string
+  label: string
+  kind: SymbolKind
 }
 
 export type Layer = 'web' | 'api' | 'data' | 'error'

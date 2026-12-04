@@ -5,6 +5,10 @@ import type { Patch } from './diff.ts'
 
 const uiPath = new URL('../../../work/atlas-review.html', import.meta.url)
 const developmentHighlighterPath = new URL('../node_modules/@highlightjs/cdn-assets/highlight.min.js', import.meta.url)
+const anatomyAssets = new Map([
+  ['/anatomy.mjs', new URL('./anatomy.mjs', import.meta.url)],
+  ['/vendor/anatomy/iso-kit.mjs', new URL('./vendor/anatomy/iso-kit.mjs', import.meta.url)],
+])
 
 export function renderPage(atlasCase: AtlasCase, markup: string) {
   const data = JSON.stringify(atlasCase).replaceAll('<', '\\u003c')
@@ -14,7 +18,7 @@ export function renderPage(atlasCase: AtlasCase, markup: string) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DeVibe</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/svg+xml" href="./devibe.svg">
   <style>
     :root { color-scheme: light dark; }
     :root[data-devibe-theme="light"] { color-scheme: light; }
@@ -47,7 +51,7 @@ export interface InspectionRoutes {
 }
 
 export async function startServer(atlasCase: AtlasCase, inspection: InspectionRoutes = {}) {
-  const [viewer, highlighter] = await Promise.all([
+  const [viewer, highlighter, brandIcon] = await Promise.all([
     readFile(new URL('./viewer.html', import.meta.url), 'utf8').catch(error => {
       if (error.code !== 'ENOENT') throw error
       return readFile(uiPath, 'utf8')
@@ -56,12 +60,16 @@ export async function startServer(atlasCase: AtlasCase, inspection: InspectionRo
       if (error.code !== 'ENOENT') throw error
       return readFile(developmentHighlighterPath)
     }),
+    readFile(new URL('./devibe.svg', import.meta.url)).catch(error => {
+      if (error.code !== 'ENOENT') throw error
+      return readFile(new URL('../site/devibe.svg', import.meta.url))
+    }),
   ])
   const page = renderPage(atlasCase, viewer)
   const json = JSON.stringify(atlasCase)
   const server = createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store')
-    response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+    response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
     const sendJson = (code: number, body: unknown) => response.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(body))
     const target = new URL(`http://127.0.0.1${request.url?.startsWith('/') ? request.url : '/'}`)
     if (request.method !== 'GET') {
@@ -70,6 +78,15 @@ export async function startServer(atlasCase: AtlasCase, inspection: InspectionRo
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page)
     } else if (target.pathname === '/highlight.min.js') {
       response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(highlighter)
+    } else if (target.pathname === '/devibe.svg') {
+      response.writeHead(200, { 'Content-Type': 'image/svg+xml' }).end(brandIcon)
+    } else if (anatomyAssets.has(target.pathname)) {
+      try {
+        const code = await readFile(anatomyAssets.get(target.pathname)!)
+        response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(code)
+      } catch {
+        response.writeHead(404).end()
+      }
     } else if (target.pathname === '/api/case') {
       response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(json)
     } else if (target.pathname === '/api/flow' || target.pathname === '/api/patch') {
