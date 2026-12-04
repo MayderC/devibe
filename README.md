@@ -2,6 +2,8 @@
 
 **Vibe code checker.** DeVibe te ayuda a entender el código que generó tu IA y revisar los cambios desde tu repo local. Elige un punto de entrada, sigue sus llamadas y abre el fragmento que respalda cada relación.
 
+[Sitio de DeVibe](https://devibe-xi.vercel.app/) · [Demo pública](https://devibe-xi.vercel.app/demo/)
+
 ## Probar la demo
 
 Requiere Node.js 24 o posterior.
