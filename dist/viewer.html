@@ -121,6 +121,27 @@
   #atlas-review button:focus-visible { outline: 2px solid var(--ar-green); outline-offset: 2px; }
   #atlas-review :is(svg.lucide,i[data-lucide]) { width: 16px; height: 16px; flex: none; }
   #atlas-review code { font: 12px/1.55 var(--ar-mono); overflow-wrap: anywhere; }
+  #atlas-review select {
+    appearance: none;
+    min-height: 34px;
+    max-width: 100%;
+    padding: 6px 30px 6px 10px;
+    border: 1px solid var(--ar-line);
+    border-radius: 8px;
+    background-color: var(--ar-paper);
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 15px) calc(50% - 2px), calc(100% - 10px) calc(50% - 2px);
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+    color: var(--ar-ink);
+    font: inherit;
+    line-height: 1.4;
+    transition: border-color .15s ease, background-color .15s ease;
+  }
+  #atlas-review select:hover { border-color: color-mix(in srgb, var(--ar-green) 55%, var(--ar-line)); }
+  #atlas-review select:focus-visible { outline: 2px solid var(--ar-green); outline-offset: 2px; }
+  #atlas-review select:disabled { opacity: .55; cursor: progress; }
+  #atlas-review select option { background: var(--ar-paper); color: var(--ar-ink); }
   #atlas-review .ar-bar { min-height: 58px; padding: 9px 23px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; background: var(--ar-paper); border-bottom: 1px solid var(--ar-line); }
   #atlas-review :is(.ar-brand,.ar-project,.ar-local,.ar-revision) { display: inline-flex; align-items: center; gap: 8px; }
   #atlas-review .ar-brand strong { font-size: 19px; letter-spacing: -.04em; }
@@ -128,14 +149,14 @@
   #atlas-review .ar-project { color: var(--ar-sub); font-size: 13px; flex-wrap: wrap; }
   #atlas-review .ar-local { margin-inline-start: auto; color: var(--ar-sub); font-size: 12px; }
   #atlas-review .ar-preference { display: flex; align-items: center; gap: 6px; color: var(--ar-sub); font-size: 12px; }
-  #atlas-review .ar-preference select { min-height: 32px; max-width: 100%; border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); color: var(--ar-ink); padding: 3px 6px; font: inherit; }
+  #atlas-review .ar-preference select { min-height: 32px; padding: 4px 28px 4px 9px; font-size: 12px; }
   #atlas-review .ar-main { padding: 22px 23px; }
   #atlas-review .ar-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
   #atlas-review .ar-heading h2 { font: 500 clamp(25px,4.4cqi,41px)/1.08 Georgia,serif; letter-spacing: -.045em; }
   #atlas-review .ar-heading p { margin-top: 7px; color: var(--ar-sub); }
   #atlas-review .ar-revision { color: var(--ar-sub); }
   #atlas-review .ar-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; }
-  #atlas-review :is(.ar-entry,.ar-changed-files) select { border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); color: var(--ar-ink); padding: 6px; max-width: 100%; font: inherit; }
+  #atlas-review :is(.ar-entry,.ar-changed-files) select { font-size: 13px; }
   #atlas-review .ar-entry span { color: var(--ar-sub); font-size: 12px; }
   #atlas-review .ar-nav { display: flex; flex-wrap: wrap; align-items: end; gap: 15px; margin: 15px 0 14px; border-bottom: 1px solid var(--ar-line); }
   #atlas-review .ar-nav button { padding: 0 2px; min-height: 44px; border: 0; border-bottom: 2px solid transparent; font-weight: 550; color: var(--ar-sub); background: transparent; }
@@ -179,7 +200,8 @@
   #atlas-review .ar-change { font-size: 11px; font-weight: 630; color: var(--ar-green); }
   #atlas-review .ar-map-tools { position: relative; display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--ar-line); }
   #atlas-review .ar-map-tools > label { display: grid; gap: 2px; min-width: 0; color: var(--ar-sub); font-size: 11px; }
-  #atlas-review .ar-map-tools :is(select,summary) { min-height: 33px; max-width: 100%; padding: 4px 6px; border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); color: var(--ar-ink); font: 12px/1.4 'Aptos','Segoe UI',sans-serif; }
+  #atlas-review .ar-map-tools select { font-size: 12px; }
+  #atlas-review .ar-map-tools summary { min-height: 33px; max-width: 100%; padding: 4px 6px; border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); color: var(--ar-ink); font: 12px/1.4 'Aptos','Segoe UI',sans-serif; }
   #atlas-review .ar-filters { font-size: 12px; }
   #atlas-review .ar-filters summary { align-content: center; cursor: pointer; }
   #atlas-review .ar-filters fieldset { position: absolute; z-index: 2; inset-inline-end: 12px; inset-block-start: calc(100% - 4px); display: grid; min-width: 139px; margin: 0; padding: 5px 9px; border: 1px solid var(--ar-line); border-radius: 7px; background: var(--ar-paper); box-shadow: 0 9px 20px color-mix(in srgb,var(--ar-ink) 13%,transparent); }
