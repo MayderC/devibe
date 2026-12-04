@@ -1,7 +1,7 @@
 {
   "name": "devibe-local-preview",
   "version": "0.1.0",
-  "description": "Vibe code checker local para entender llamadas y revisar diffs",
+  "description": "Entiende qué escribió tu IA y revisa sus cambios en tu repo local.",
   "type": "module",
   "bin": {
     "devibe": "./bin/devibe.mjs"

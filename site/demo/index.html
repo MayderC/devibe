@@ -7,7 +7,9 @@
   <link rel="icon" href="data:,">
   <style>
     :root { color-scheme: light dark; }
-    body { margin: 0; padding: clamp(8px, 2.5vw, 32px); background: light-dark(#efefe8, #141815); }
+    :root[data-devibe-theme="light"] { color-scheme: light; }
+    :root[data-devibe-theme="dark"] { color-scheme: dark; }
+    body { margin: 0; padding: clamp(8px, 2.5vw, 32px); background: light-dark(#eff4db, #141815); }
     #atlas-review { max-width: 1160px; margin: 0 auto; }
     #atlas-review i[data-lucide] { display: inline-grid; place-items: center; font-style: normal; }
     #atlas-review i[data-lucide="route"]::before { content: '↳'; }
@@ -23,11 +25,13 @@
 </head>
 <body>
   <script id="atlas-case-data" type="application/json">{"project":"Support Desk","area":"Tickets","title":"Crear un ticket","environment":"demo","summary":"Sigue la solicitud desde la ruta hasta la escritura y su respuesta.","base":"antes","head":"después","diff":{"title":"Validar antes de guardar","explanation":"Un título de solo espacios pasa de guardarse con 201 a recibir 422 sin escritura.","files":["route.ts","ticket-service.ts"]},"review":{"title":"SD-01 · Rechazar tickets con título vacío","description":"Ticket de ejemplo","criteria":[{"id":"reject","label":"Devuelve 422","step":4},{"id":"storage","label":"Protege la escritura","step":2}]},"labels":{"request":"POST","database":"Escribe","response":"Ver respuesta HTTP"},"places":{"web":{"title":"Entrada","role":"Ruta HTTP","change":"Misma entrada"},"api":{"title":"Servicio","role":"Tickets","change":"Validación"},"data":{"title":"Escritura","role":"Almacenamiento","change":"Condicionada"},"error":{"title":"422","role":"Título vacío","change":"Rechazo"}},"flow":[{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}},{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}},{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}},{"title":"Responder con el ticket","symbol":"Response.json(ticket, { status: 201 })","icon":"messages-square","change":"Nueva respuesta de error","explanation":"La ruta devuelve 201 con el ticket creado. Si el servicio devuelve null, devuelve 422.","effect":"Un título válido conserva la respuesta 201. Un título en blanco ahora recibe 422.","before":{"file":"route.ts","start":9,"focus":10,"lines":["  const ticket = await createTicket(body.title, store)","  return Response.json(ticket, { status: 201 })"]},"after":{"file":"route.ts","start":9,"focus":13,"lines":["  const ticket = await createTicket(body.title, store)","  if (!ticket) {","    return Response.json({ error: 'empty_title' }, { status: 422 })","  }","  return Response.json(ticket, { status: 201 })"]}}],"error":{"title":"Rechazar el título vacío","explanation":"La validación devuelve null antes de insertar. La ruta responde con 422.","effect":"El mismo cuerpo antes llegaba al escritor y devolvía 201.","before":{"file":"route.ts","start":9,"focus":10,"lines":["  const ticket = await createTicket(body.title, store)","  return Response.json(ticket, { status: 201 })"]},"after":{"file":"route.ts","start":9,"focus":11,"lines":["  const ticket = await createTicket(body.title, store)","  if (!ticket) {","    return Response.json({ error: 'empty_title' }, { status: 422 })","  }","  return Response.json(ticket, { status: 201 })"]}},"details":{"symbol":[{"id":"route","label":"postTicket","kind":"Función","layer":"web","step":0,"item":{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}}},{"id":"service","label":"createTicket","kind":"Función","layer":"api","step":1,"item":{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}}},{"id":"store","label":"TicketStore","kind":"Interfaz","layer":"data","step":2,"item":{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}}}],"call":[{"id":"json","label":"request.json()","kind":"Llamada a un método","layer":"web","step":0,"item":{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}}},{"id":"create","label":"createTicket()","kind":"Llamada","layer":"api","step":1,"item":{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}}},{"id":"insert","label":"store.insert()","kind":"Llamada a un método","layer":"data","step":2,"item":{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}}}]}}</script>
+  <script src="./highlight.min.js"></script>
   <section id="atlas-review" aria-label="DeVibe, explorador de código local">
   <header class="ar-bar">
     <div class="ar-brand"><span class="ar-mark" aria-hidden="true"><i data-lucide="route"></i></span><strong>DeVibe</strong></div>
     <div class="ar-project"><span data-case-project>Proyecto</span><span aria-hidden="true">/</span><span data-case-area>Recorrido</span></div>
     <span class="ar-local"><i data-lucide="hard-drive" aria-hidden="true"></i> <span data-case-environment></span></span>
+    <label class="ar-preference">Tema <select data-ui-theme aria-label="Tema de la interfaz"><option value="auto">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
   </header>
   <main class="ar-main">
     <div class="ar-heading">
@@ -85,7 +89,7 @@
         <ol class="ar-steps" hidden></ol>
       </section>
       <aside class="ar-inspector" aria-labelledby="ar-inspector-title">
-        <div class="ar-section-title"><h3 id="ar-inspector-title">Evidencia</h3><span><i data-lucide="file-code-2" aria-hidden="true"></i></span></div>
+        <div class="ar-section-title"><h3 id="ar-inspector-title">Evidencia</h3><label class="ar-preference">Código <select data-code-theme aria-label="Tema del código"><option value="devibe">DeVibe</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label></div>
         <div class="ar-evidence" aria-live="polite"></div>
       </aside>
     </div>
@@ -94,18 +98,28 @@
 <style>
   #atlas-review {
     color-scheme: light dark;
-    --ar-bg: light-dark(#f7f7f0,#191d1b);
-    --ar-paper: light-dark(#fffefa,#232825);
-    --ar-ink: light-dark(#1e2a23,#e9efea);
-    --ar-sub: light-dark(#536359,#adbdb1);
-    --ar-line: light-dark(#dce1d7,#3b483e);
-    --ar-green: light-dark(#255343,#a9d7bd);
-    --ar-selection: light-dark(#e6f0e8,#2a4335);
+    --ar-bg: light-dark(#f8faed,#191d1b);
+    --ar-paper: light-dark(#fffff8,#232825);
+    --ar-ink: light-dark(#243319,#e9efea);
+    --ar-sub: light-dark(#50603f,#adbdb1);
+    --ar-line: light-dark(#d8e1bd,#3b483e);
+    --ar-green: light-dark(#355413,#a9d7bd);
+    --ar-selection: light-dark(#e9f5ba,#2a4335);
     --ar-review: light-dark(#f9f0df,#3e3426);
     --ar-amber: light-dark(#73501e,#eec686);
-    --ar-code: light-dark(#f0f2ec,#1a211d);
-    --ar-map-line: light-dark(#789185,#91b09f);
-    --ar-map-ground: light-dark(#f4f6ef,#1e2721);
+    --ar-code: light-dark(#f0f5e3,#1a211d);
+    --ar-map-line: light-dark(#748652,#91b09f);
+    --ar-map-ground: light-dark(#f0f6db,#1e2721);
+    --syntax-bg: var(--ar-code);
+    --syntax-ink: var(--ar-ink);
+    --syntax-line: var(--ar-line);
+    --syntax-keyword: light-dark(#68327f,#d4b6ff);
+    --syntax-string: light-dark(#356316,#bedc8e);
+    --syntax-number: light-dark(#92430b,#f3b288);
+    --syntax-name: light-dark(#175b76,#a0d6f3);
+    --syntax-comment: light-dark(#57664b,#a2b3a6);
+    --syntax-selection: var(--ar-selection);
+    --syntax-removal: var(--ar-review);
     --ar-mono: 'Cascadia Code', Consolas, monospace;
     border: 1px solid var(--ar-line);
     border-radius: 15px;
@@ -115,6 +129,18 @@
     color: var(--ar-ink);
     font: 14px/1.45 'Aptos','Segoe UI',system-ui,sans-serif;
     text-align: start;
+  }
+  #atlas-review[data-ui-theme="light"] { color-scheme: light; }
+  #atlas-review[data-ui-theme="dark"] { color-scheme: dark; }
+  #atlas-review[data-code-theme="light"] {
+    --syntax-bg: #f7f8fa; --syntax-ink: #24292f; --syntax-line: #d0d7de;
+    --syntax-keyword: #a32945; --syntax-string: #124b78; --syntax-number: #0550ae;
+    --syntax-name: #633598; --syntax-comment: #59636d; --syntax-selection: #def6e5; --syntax-removal: #ffebe9;
+  }
+  #atlas-review[data-code-theme="dark"] {
+    --syntax-bg: #101722; --syntax-ink: #f0f3f6; --syntax-line: #394659;
+    --syntax-keyword: #ff9bab; --syntax-string: #a5d6ff; --syntax-number: #ffbe98;
+    --syntax-name: #d2a8ff; --syntax-comment: #a6b2c2; --syntax-selection: #1b3b32; --syntax-removal: #49262a;
   }
   #atlas-review *, #atlas-review *::before, #atlas-review *::after { box-sizing: border-box; }
   #atlas-review :is(h2,h3,h4,p,ol,ul) { margin: 0; }
@@ -129,6 +155,8 @@
   #atlas-review .ar-mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 7px; background: var(--ar-selection); color: var(--ar-green); }
   #atlas-review .ar-project { color: var(--ar-sub); font-size: 13px; flex-wrap: wrap; }
   #atlas-review .ar-local { margin-inline-start: auto; color: var(--ar-sub); font-size: 12px; }
+  #atlas-review .ar-preference { display: flex; align-items: center; gap: 6px; color: var(--ar-sub); font-size: 12px; }
+  #atlas-review .ar-preference select { min-height: 32px; max-width: 100%; border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); color: var(--ar-ink); padding: 3px 6px; font: inherit; }
   #atlas-review .ar-main { padding: 22px 23px; }
   #atlas-review .ar-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
   #atlas-review .ar-heading h2 { font: 500 clamp(25px,4.4cqi,41px)/1.08 Georgia,serif; letter-spacing: -.045em; }
@@ -147,11 +175,11 @@
   #atlas-review .ar-changed-files ul { padding-inline-start: 21px; }
   #atlas-review .ar-changed-files label { display: grid; justify-items: start; gap: 3px; margin-top: 8px; }
   #atlas-review .ar-patch { display: grid; gap: 7px; margin-top: 7px; min-width: 0; }
-  #atlas-review .ar-patch pre { min-width: 0; margin: 0; padding: 3px 0; background: var(--ar-code); border: 1px solid var(--ar-line); border-radius: 6px; font: 12px/1.45 var(--ar-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #atlas-review .ar-patch pre { min-width: 0; margin: 0; padding: 3px 0; background: var(--syntax-bg); color: var(--syntax-ink); border: 1px solid var(--syntax-line); border-radius: 6px; font: 12px/1.45 var(--ar-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   #atlas-review .ar-patch-line { display: grid; grid-template-columns: minmax(2ch,5ch) minmax(2ch,5ch) 1.5ch minmax(0,1fr); gap: 5px; padding: 2px 6px; }
-  #atlas-review .ar-patch-gutter { text-align: end; color: var(--ar-sub); }
-  #atlas-review .ar-patch-line[data-kind="add"] { background: var(--ar-selection); }
-  #atlas-review .ar-patch-line[data-kind="remove"] { background: var(--ar-review); }
+  #atlas-review .ar-patch-gutter { text-align: end; color: var(--syntax-comment); }
+  #atlas-review .ar-patch-line[data-kind="add"] { background: var(--syntax-selection); }
+  #atlas-review .ar-patch-line[data-kind="remove"] { background: var(--syntax-removal); }
   #atlas-review .ar-patch-header { font: 12px var(--ar-mono); color: var(--ar-sub); }
   #atlas-review .ar-patch-jump { justify-self: start; border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); padding: 4px 8px; color: var(--ar-green); }
   #atlas-review .ar-review-options { list-style: none; display: flex; gap: 5px 12px; flex-wrap: wrap; padding: 0; margin-top: 6px; }
@@ -209,7 +237,7 @@
   #atlas-review .ar-connection { fill: none; stroke: var(--ar-green); stroke-width: 1.7; stroke-linejoin: round; }
   #atlas-review .ar-connection.ar-secondary { stroke: var(--ar-map-line); stroke-dasharray: 4 3; }
   #atlas-review .ar-arrowhead { fill: var(--ar-green); }
-  #atlas-review .ar-edge-label { font: 16px/1 'Aptos','Segoe UI',sans-serif; fill: var(--ar-green); paint-order: stroke; stroke: var(--ar-paper); stroke-width: 3px; stroke-linejoin: round; }
+  #atlas-review .ar-edge-label { font: 650 17px/1 'Aptos','Segoe UI',sans-serif; fill: var(--ar-ink); paint-order: stroke; stroke: var(--ar-paper); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
   #atlas-review .ar-map-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 10px 9px; background: var(--ar-map-ground); }
   #atlas-review .ar-map-return { min-height: 33px; padding: 4px 7px; border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); color: var(--ar-green); font-size: 12px; }
   #atlas-review .ar-map-return:is(:hover,[aria-pressed="true"]) { background: var(--ar-selection); border-color: var(--ar-green); }
@@ -226,16 +254,21 @@
   #atlas-review .ar-evidence p { color: var(--ar-sub); }
   #atlas-review .ar-status { justify-self: start; color: var(--ar-green); background: var(--ar-selection); padding: 3px 6px; border-radius: 5px; font-size: 11px; font-weight: 670; }
   #atlas-review .ar-status.ar-pending { color: var(--ar-amber); background: var(--ar-review); }
-  #atlas-review .ar-code { min-width: 0; border: 1px solid var(--ar-line); border-radius: 7px; background: var(--ar-code); }
-  #atlas-review .ar-code-head { min-width: 0; padding: 6px 8px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 7px; border-bottom: 1px solid var(--ar-line); }
+  #atlas-review .ar-code { min-width: 0; border: 1px solid var(--syntax-line); border-radius: 7px; background: var(--syntax-bg); color: var(--syntax-ink); }
+  #atlas-review .ar-code-head { min-width: 0; padding: 6px 8px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 7px; border-bottom: 1px solid var(--syntax-line); }
   #atlas-review .ar-code-head strong { font-size: 12px; }
-  #atlas-review .ar-code-head code { color: var(--ar-sub); }
+  #atlas-review .ar-code-head code { color: var(--syntax-comment); }
   #atlas-review .ar-code-line { padding: 1px 7px; display: grid; gap: 5px; grid-template-columns: 22px minmax(0,1fr); }
   #atlas-review .ar-code-line:first-of-type { padding-top: 4px; }
   #atlas-review .ar-code-line:last-child { padding-bottom: 5px; }
-  #atlas-review .ar-code-line[data-hit] { background: var(--ar-selection); }
-  #atlas-review .ar-code-line span { text-align: end; color: var(--ar-sub); font: 11px/1.55 var(--ar-mono); }
-  #atlas-review .ar-code-line code { white-space: pre-wrap; font-size: 11px; }
+  #atlas-review .ar-code-line[data-hit] { background: var(--syntax-selection); }
+  #atlas-review .ar-code-line > span { text-align: end; color: var(--syntax-comment); font: 12px/1.55 var(--ar-mono); }
+  #atlas-review .ar-code-line code { white-space: pre-wrap; font-size: 12px; }
+  #atlas-review :is(.ar-code,.ar-patch) :is(.hljs-keyword,.hljs-built_in,.hljs-type,.hljs-selector-tag) { color: var(--syntax-keyword); }
+  #atlas-review :is(.ar-code,.ar-patch) :is(.hljs-string,.hljs-regexp) { color: var(--syntax-string); }
+  #atlas-review :is(.ar-code,.ar-patch) :is(.hljs-number,.hljs-literal,.hljs-symbol) { color: var(--syntax-number); }
+  #atlas-review :is(.ar-code,.ar-patch) :is(.hljs-title,.hljs-attr,.hljs-attribute,.hljs-name,.hljs-variable) { color: var(--syntax-name); }
+  #atlas-review :is(.ar-code,.ar-patch) :is(.hljs-comment,.hljs-quote,.hljs-doctag) { color: var(--syntax-comment); }
   @container (max-width: 630px) {
     #atlas-review .ar-workbench { grid-template-columns: minmax(0,1fr); }
   }
@@ -261,6 +294,23 @@
   const detailList = map.querySelector('.ar-detail-list');
   const filterStatus = map.querySelector('.ar-hidden');
   const dataElement = document.getElementById('atlas-case-data');
+  function bindPreference(selector, key, apply) {
+    const control = root.querySelector(selector);
+    try {
+      const saved = localStorage.getItem(key);
+      if ([...control.options].some(option => option.value === saved)) control.value = saved;
+    } catch {}
+    apply(control.value);
+    control.addEventListener('change', () => {
+      apply(control.value);
+      try { localStorage.setItem(key, control.value); } catch {}
+    });
+  }
+  bindPreference('[data-ui-theme]', 'devibe-theme', value => {
+    root.dataset.uiTheme = value;
+    if (dataElement) document.documentElement.dataset.devibeTheme = value;
+  });
+  bindPreference('[data-code-theme]', 'devibe-code-theme', value => { root.dataset.codeTheme = value; });
   let atlasCase = dataElement ? JSON.parse(dataElement.textContent) : null;
   if (!atlasCase) throw Error('DeVibe necesita datos de un proyecto.');
   const graphProject = atlasCase?.graph;
@@ -370,11 +420,14 @@
       return base + box(x, y, 6, 24, 20, 19, 'error');
     }
 
+    const edgeLabels = [];
     function connection(a, b, vertices, label, textPoint, secondary = false) {
       if (!layers[a] || !layers[b]) return '';
-      const [x, y] = project(textPoint);
-      return path(`ar-connection${secondary ? ' ar-secondary' : ''}`, vertices, true)
-        + (label ? `<text class="ar-edge-label" x="${x}" y="${y}" text-anchor="middle">${escapeMarkup(label)}</text>` : '');
+      if (label) {
+        const [x, y] = project(textPoint);
+        edgeLabels.push(`<text class="ar-edge-label" x="${x}" y="${y - 10}" text-anchor="middle">${escapeMarkup(label)}</text>`);
+      }
+      return path(`ar-connection${secondary ? ' ar-secondary' : ''}`, vertices, true);
     }
 
     const visible = Object.entries(places).filter(([layer]) => layers[layer]);
@@ -390,7 +443,7 @@
     const solids = [...visible].sort(([, a], [, b]) => depth(a.x, a.y) - depth(b.x, b.y))
       .map(([layer, item]) => object(layer, item.x, item.y)).join('');
     const leaders = visible.map(([, item]) => path('ar-dropline', [[item.x,item.y + 25],[item.x,item.y + item.labelOffset]])).join('');
-    world.innerHTML = `<defs><marker id="atlas-world-arrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path class="ar-arrowhead" d="M0 0l5 2.5L0 5Z"/></marker></defs>${ground}${grid}${connections}${solids}${leaders}`;
+    world.innerHTML = `<defs><marker id="atlas-world-arrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path class="ar-arrowhead" d="M0 0l5 2.5L0 5Z"/></marker></defs>${ground}${grid}${connections}${solids}${leaders}<g class="ar-edge-labels">${edgeLabels.join('')}</g>`;
     pins.innerHTML = visible.map(([, item]) => {
       const [x, y] = project([item.x,item.y + item.labelOffset]);
       const role = mode === 'learn' ? item.role : item.change;
@@ -407,6 +460,46 @@
     }).join('');
   }
 
+  const languagesByExtension = {
+    ts: 'typescript', tsx: 'typescript', mts: 'typescript', cts: 'typescript',
+    js: 'javascript', jsx: 'javascript', mjs: 'javascript', cjs: 'javascript',
+    py: 'python', rb: 'ruby', go: 'go', rs: 'rust', java: 'java', kt: 'kotlin', cs: 'csharp',
+    c: 'c', h: 'c', cpp: 'cpp', hpp: 'cpp', php: 'php', sh: 'bash', bash: 'bash',
+    json: 'json', yaml: 'yaml', yml: 'yaml', sql: 'sql', css: 'css', html: 'xml', xml: 'xml',
+  };
+
+  function highlightedLines(lines, file) {
+    const extension = file.split('.').at(-1)?.toLowerCase();
+    const language = languagesByExtension[extension];
+    const highlighter = globalThis.hljs;
+    if (!language || !highlighter?.getLanguage(language)) return lines.map(line => document.createTextNode(line));
+
+    const formatted = document.createElement('template');
+    formatted.innerHTML = highlighter.highlight(lines.join('\n'), { language, ignoreIllegals: true }).value;
+    const pieces = lines.map(() => document.createDocumentFragment());
+    let row = 0;
+    function distribute(node, classes = '') {
+      if (node.nodeType === Node.TEXT_NODE) {
+        for (const [offset, text] of node.textContent.split('\n').entries()) {
+          if (offset) row++;
+          if (!text || !pieces[row]) continue;
+          if (classes) {
+            const token = document.createElement('span');
+            token.className = classes;
+            token.textContent = text;
+            pieces[row].append(token);
+          } else pieces[row].append(text);
+        }
+      } else {
+        const tokenClass = node.nodeName === 'SPAN' ? node.className : '';
+        const inherited = [classes, tokenClass].filter(Boolean).join(' ');
+        for (const child of node.childNodes) distribute(child, inherited);
+      }
+    }
+    distribute(formatted.content);
+    return pieces;
+  }
+
   function addCode(label, source, commit) {
     const block = document.createElement('section');
     block.className = 'ar-code';
@@ -418,7 +511,7 @@
     reference.textContent = `${source.file}:${source.focus} · ${commit}`;
     heading.append(title, reference);
     block.append(heading);
-    for (const [offset, text] of source.lines.entries()) {
+    for (const [offset, text] of highlightedLines(source.lines, source.file).entries()) {
       const number = source.start + offset;
       const line = document.createElement('div');
       line.className = 'ar-code-line';
@@ -426,7 +519,7 @@
       const gutter = document.createElement('span');
       gutter.textContent = number;
       const code = document.createElement('code');
-      code.textContent = text;
+      code.append(text);
       line.append(gutter, code);
       block.append(line);
     }
@@ -532,6 +625,10 @@
         const code = document.createElement('pre');
         code.setAttribute('aria-label', 'Línea anterior, línea actual y texto del diff');
         const visible = hunk.lines.slice(0, remaining);
+        const before = highlightedLines(visible.filter(line => line.before !== undefined).map(line => line.text), patch.file.previous ?? patch.file.path);
+        const after = highlightedLines(visible.filter(line => line.after !== undefined).map(line => line.text), patch.file.path);
+        let previousLine = 0;
+        let currentLine = 0;
         for (const line of visible) {
           const row = document.createElement('span');
           row.className = 'ar-patch-line';
@@ -545,7 +642,9 @@
           const marker = document.createElement('span');
           marker.textContent = line.kind === 'add' ? '+' : line.kind === 'remove' ? '−' : '';
           const text = document.createElement('span');
-          text.textContent = line.text;
+          const oldCode = line.before === undefined ? null : before[previousLine++];
+          const newCode = line.after === undefined ? null : after[currentLine++];
+          text.append(newCode ?? oldCode ?? line.text);
           row.append(marker, text);
           code.append(row);
         }

@@ -4,6 +4,7 @@ import type { AtlasCase, FlowStep } from './model.ts'
 import type { Patch } from './diff.ts'
 
 const uiPath = new URL('../../../work/atlas-review.html', import.meta.url)
+const developmentHighlighterPath = new URL('../node_modules/@highlightjs/cdn-assets/highlight.min.js', import.meta.url)
 
 export function renderPage(atlasCase: AtlasCase, markup: string) {
   const data = JSON.stringify(atlasCase).replaceAll('<', '\\u003c')
@@ -16,7 +17,9 @@ export function renderPage(atlasCase: AtlasCase, markup: string) {
   <link rel="icon" href="data:,">
   <style>
     :root { color-scheme: light dark; }
-    body { margin: 0; padding: clamp(8px, 2.5vw, 32px); background: light-dark(#efefe8, #141815); }
+    :root[data-devibe-theme="light"] { color-scheme: light; }
+    :root[data-devibe-theme="dark"] { color-scheme: dark; }
+    body { margin: 0; padding: clamp(8px, 2.5vw, 32px); background: light-dark(#eff4db, #141815); }
     #atlas-review { max-width: 1160px; margin: 0 auto; }
     #atlas-review i[data-lucide] { display: inline-grid; place-items: center; font-style: normal; }
     #atlas-review i[data-lucide="route"]::before { content: '↳'; }
@@ -32,6 +35,7 @@ export function renderPage(atlasCase: AtlasCase, markup: string) {
 </head>
 <body>
   <script id="atlas-case-data" type="application/json">${data}</script>
+  <script src="./highlight.min.js"></script>
   ${markup}
 </body>
 </html>`
@@ -43,21 +47,29 @@ export interface InspectionRoutes {
 }
 
 export async function startServer(atlasCase: AtlasCase, inspection: InspectionRoutes = {}) {
-  const viewer = await readFile(new URL('./viewer.html', import.meta.url), 'utf8').catch(error => {
-    if (error.code !== 'ENOENT') throw error
-    return readFile(uiPath, 'utf8')
-  })
+  const [viewer, highlighter] = await Promise.all([
+    readFile(new URL('./viewer.html', import.meta.url), 'utf8').catch(error => {
+      if (error.code !== 'ENOENT') throw error
+      return readFile(uiPath, 'utf8')
+    }),
+    readFile(new URL('./highlight.min.js', import.meta.url)).catch(error => {
+      if (error.code !== 'ENOENT') throw error
+      return readFile(developmentHighlighterPath)
+    }),
+  ])
   const page = renderPage(atlasCase, viewer)
   const json = JSON.stringify(atlasCase)
   const server = createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store')
-    response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+    response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
     const sendJson = (code: number, body: unknown) => response.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(body))
     const target = new URL(`http://127.0.0.1${request.url?.startsWith('/') ? request.url : '/'}`)
     if (request.method !== 'GET') {
       response.writeHead(405, { Allow: 'GET' }).end()
     } else if (target.pathname === '/') {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page)
+    } else if (target.pathname === '/highlight.min.js') {
+      response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(highlighter)
     } else if (target.pathname === '/api/case') {
       response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(json)
     } else if (target.pathname === '/api/flow' || target.pathname === '/api/patch') {
