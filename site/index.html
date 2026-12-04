@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DeVibe es un vibe code checker local. Explora llamadas y diffs con enlaces al código.">
+  <meta name="theme-color" content="#f6f5ee">
+  <title>DeVibe · Vibe code checker</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <header class="bar page">
+    <a class="brand" href="./" aria-label="DeVibe, inicio"><span aria-hidden="true">↳</span>DeVibe</a>
+    <nav aria-label="Navegación"><a href="#instalar">Instalación</a><a href="./demo/">Demo</a></nav>
+  </header>
+  <main class="page">
+    <section class="hero" aria-labelledby="headline">
+      <div class="hero-copy">
+        <span class="tagline">Vibe code checker</span>
+        <h1 id="headline">Entiende el código que hizo tu IA</h1>
+        <p>Elige una acción, sigue sus llamadas y abre la línea que explica cada paso. Compara el antes y el después desde tu repo local.</p>
+        <div class="actions"><a class="primary" href="./demo/">Abrir demo</a><a class="secondary" href="#instalar">Instalación</a></div>
+      </div>
+      <section class="sample" aria-labelledby="sample-title">
+        <div class="sample-bar"><span>Support Desk</span><span>Ver cambios</span></div>
+        <div class="sample-body">
+          <h2 id="sample-title">Crear un ticket</h2>
+          <ol class="route">
+            <li><strong>Solicitud</strong><code>POST /tickets</code></li>
+            <li><strong>Servicio</strong><code>createTicket()</code></li>
+            <li><strong>Escritura</strong><code>store.insert()</code></li>
+          </ol>
+          <div class="evidence"><code>ticket-service.ts:6</code><p>El título vacío ahora devuelve <strong>422</strong> antes de guardar.</p></div>
+        </div>
+      </section>
+    </section>
+    <section class="features" aria-label="Modos de DeVibe">
+      <article><h2>Entender</h2><p>Sigue las relaciones que Graphify encontró y abre su evidencia.</p></article>
+      <article><h2>Ver cambios</h2><p>Lee el diff de Git con los números de línea de cada revisión.</p></article>
+      <article><h2>Revisar</h2><p>Compara el cambio con los criterios del ticket de ejemplo.</p></article>
+    </section>
+    <section class="install" id="instalar" aria-labelledby="install-title">
+      <div><h2 id="install-title">Prueba DeVibe en tu máquina</h2><p>Usa Node.js 24 y npm. Abre un repo con Git y Graphify Labs.</p></div>
+      <div><p>El paquete npm está en preparación. Ya puedes <a href="./demo/">probar el ejemplo en el navegador</a>.</p></div>
+    </section>
+  </main>
+  <footer class="page"><span>DeVibe</span><a href="./demo/">Explorar Support Desk</a></footer>
+</body>
+</html>

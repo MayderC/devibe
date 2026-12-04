@@ -1,0 +1,23 @@
+{
+  "name": "devibe-local-preview",
+  "version": "0.1.0",
+  "description": "Vibe code checker local para entender llamadas y revisar diffs",
+  "type": "module",
+  "bin": {
+    "devibe": "./bin/devibe.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "license": "UNLICENSED",
+  "files": [
+    "bin",
+    "dist",
+    "examples/support-desk/before",
+    "examples/support-desk/after"
+  ],
+  "scripts": {
+    "test": "node --test examples/support-desk/verify.mjs"
+  },
+  "private": true
+}

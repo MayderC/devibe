@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeVibe</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; padding: clamp(8px, 2.5vw, 32px); background: light-dark(#efefe8, #141815); }
+    #atlas-review { max-width: 1160px; margin: 0 auto; }
+    #atlas-review i[data-lucide] { display: inline-grid; place-items: center; font-style: normal; }
+    #atlas-review i[data-lucide="route"]::before { content: '↳'; }
+    #atlas-review i[data-lucide="hard-drive"]::before { content: '▣'; }
+    #atlas-review i[data-lucide="git-commit-horizontal"]::before { content: '⊙'; }
+    #atlas-review i[data-lucide="file-code-2"]::before { content: '≡'; }
+    #atlas-review i[data-lucide="panels-top-left"]::before { content: '▤'; }
+    #atlas-review i[data-lucide="arrow-right-left"]::before { content: '⇄'; }
+    #atlas-review i[data-lucide="database"]::before { content: '▱'; }
+    #atlas-review i[data-lucide="messages-square"]::before { content: '□'; }
+    #atlas-review i[data-lucide="chevron-right"]::before { content: '›'; }
+  </style>
+</head>
+<body>
+  <script id="atlas-case-data" type="application/json">{"project":"Support Desk","area":"Tickets","title":"Crear un ticket","environment":"demo","summary":"Sigue la solicitud desde la ruta hasta la escritura y su respuesta.","base":"antes","head":"después","diff":{"title":"Validar antes de guardar","explanation":"Un título de solo espacios pasa de guardarse con 201 a recibir 422 sin escritura.","files":["route.ts","ticket-service.ts"]},"review":{"title":"SD-01 · Rechazar tickets con título vacío","description":"Ticket de ejemplo","criteria":[{"id":"reject","label":"Devuelve 422","step":4},{"id":"storage","label":"Protege la escritura","step":2}]},"labels":{"request":"POST","database":"Escribe","response":"Ver respuesta HTTP"},"places":{"web":{"title":"Entrada","role":"Ruta HTTP","change":"Misma entrada"},"api":{"title":"Servicio","role":"Tickets","change":"Validación"},"data":{"title":"Escritura","role":"Almacenamiento","change":"Condicionada"},"error":{"title":"422","role":"Título vacío","change":"Rechazo"}},"flow":[{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}},{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}},{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}},{"title":"Responder con el ticket","symbol":"Response.json(ticket, { status: 201 })","icon":"messages-square","change":"Nueva respuesta de error","explanation":"La ruta devuelve 201 con el ticket creado. Si el servicio devuelve null, devuelve 422.","effect":"Un título válido conserva la respuesta 201. Un título en blanco ahora recibe 422.","before":{"file":"route.ts","start":9,"focus":10,"lines":["  const ticket = await createTicket(body.title, store)","  return Response.json(ticket, { status: 201 })"]},"after":{"file":"route.ts","start":9,"focus":13,"lines":["  const ticket = await createTicket(body.title, store)","  if (!ticket) {","    return Response.json({ error: 'empty_title' }, { status: 422 })","  }","  return Response.json(ticket, { status: 201 })"]}}],"error":{"title":"Rechazar el título vacío","explanation":"La validación devuelve null antes de insertar. La ruta responde con 422.","effect":"El mismo cuerpo antes llegaba al escritor y devolvía 201.","before":{"file":"route.ts","start":9,"focus":10,"lines":["  const ticket = await createTicket(body.title, store)","  return Response.json(ticket, { status: 201 })"]},"after":{"file":"route.ts","start":9,"focus":11,"lines":["  const ticket = await createTicket(body.title, store)","  if (!ticket) {","    return Response.json({ error: 'empty_title' }, { status: 422 })","  }","  return Response.json(ticket, { status: 201 })"]}},"details":{"symbol":[{"id":"route","label":"postTicket","kind":"Función","layer":"web","step":0,"item":{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}}},{"id":"service","label":"createTicket","kind":"Función","layer":"api","step":1,"item":{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}}},{"id":"store","label":"TicketStore","kind":"Interfaz","layer":"data","step":2,"item":{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}}}],"call":[{"id":"json","label":"request.json()","kind":"Llamada a un método","layer":"web","step":0,"item":{"title":"Recibir el ticket","symbol":"POST /tickets","icon":"panels-top-left","change":"Misma entrada","explanation":"La ruta lee el JSON y requiere un título de tipo texto.","effect":"La comprobación inicial del tipo se conserva.","before":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]},"after":{"file":"route.ts","start":3,"focus":4,"lines":["export async function postTicket(request: Request, store: TicketStore): Promise\u003cResponse> {","  const body: { title?: unknown } | null = await request.json().catch(() => null)","  if (typeof body?.title !== 'string') {","    return Response.json({ error: 'invalid_title' }, { status: 400 })","  }"]}}},{"id":"create","label":"createTicket()","kind":"Llamada","layer":"api","step":1,"item":{"title":"Validar el título","symbol":"createTicket(title, store)","icon":"arrow-right-left","change":"Validación nueva","explanation":"La ruta llama al servicio. El servicio rechaza títulos vacíos o formados solo por espacios.","effect":"Antes el servicio pasaba directamente al escritor. Ahora comprueba el título antes de hacerlo.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)"]}}},{"id":"insert","label":"store.insert()","kind":"Llamada a un método","layer":"data","step":2,"item":{"title":"Guardar el ticket","symbol":"TicketStore.insert(title)","icon":"database","change":"Escritura condicionada","explanation":"El servicio llama a la interfaz de almacenamiento cuando el título supera la validación.","effect":"La llamada a insert sigue presente. El retorno anticipado evita que se ejecute con un título en blanco.","before":{"file":"ticket-service.ts","start":5,"focus":6,"lines":["export async function createTicket(title: string, store: TicketStore) {","  return store.insert(title)","}"]},"after":{"file":"ticket-service.ts","start":5,"focus":10,"lines":["export async function createTicket(title: string, store: TicketStore) {","  if (title.trim() === '') {","    return null","  }","","  return store.insert(title)","}"]}}}]}}</script>
+  <section id="atlas-review" aria-label="DeVibe, explorador de código local">
+  <header class="ar-bar">
+    <div class="ar-brand"><span class="ar-mark" aria-hidden="true"><i data-lucide="route"></i></span><strong>DeVibe</strong></div>
+    <div class="ar-project"><span data-case-project>Proyecto</span><span aria-hidden="true">/</span><span data-case-area>Recorrido</span></div>
+    <span class="ar-local"><i data-lucide="hard-drive" aria-hidden="true"></i> <span data-case-environment></span></span>
+  </header>
+  <main class="ar-main">
+    <div class="ar-heading">
+      <div><h2 data-case-title>Explorar código</h2><p data-case-summary></p></div>
+      <span class="ar-revision"><i data-lucide="git-commit-horizontal" aria-hidden="true"></i><code></code></span>
+    </div>
+    <div class="ar-entry" hidden>
+      <label for="atlas-entry">Punto de entrada</label>
+      <select id="atlas-entry" aria-describedby="atlas-entry-status"></select>
+      <span id="atlas-entry-status" aria-live="polite"></span>
+    </div>
+    <nav class="ar-nav" aria-label="Modos de exploración">
+      <button type="button" data-mode="learn" aria-pressed="true">Entender</button>
+      <button type="button" data-mode="diff" aria-pressed="false">Ver cambios</button>
+      <button type="button" data-mode="review" aria-pressed="false">Revisar</button>
+    </nav>
+    <div class="ar-context" hidden></div>
+    <div class="ar-workbench">
+      <section class="ar-flow" aria-labelledby="ar-flow-title">
+        <div class="ar-section-title">
+          <h3 id="ar-flow-title">Recorrido</h3>
+          <div class="ar-layout" role="group" aria-label="Vista del recorrido">
+            <button type="button" data-layout="iso" aria-pressed="true">Isométrico</button>
+            <button type="button" data-layout="steps" aria-pressed="false">Pasos</button>
+          </div>
+        </div>
+        <div class="ar-map" role="group" aria-label="Mapa espacial del recorrido">
+          <div class="ar-map-tools">
+            <label>Detalle
+              <select data-detail><option value="module">Módulos</option><option value="symbol">Clases y funciones</option><option value="call">Llamadas</option></select>
+            </label>
+            <label>Cámara
+              <select data-camera><option value="diagonal">Diagonal</option><option value="opposite">Lado opuesto</option><option value="high">Elevada</option></select>
+            </label>
+            <details class="ar-filters">
+              <summary>Mostrar</summary>
+              <fieldset aria-label="Elementos del mapa">
+                <label><input type="checkbox" data-layer="web" checked> Interfaz</label>
+                <label><input type="checkbox" data-layer="api" checked> API</label>
+                <label><input type="checkbox" data-layer="data" checked> Datos</label>
+                <label><input type="checkbox" data-layer="error"> Rama de error</label>
+              </fieldset>
+            </details>
+          </div>
+          <div class="ar-scene">
+            <svg class="ar-world" viewBox="0 0 420 292" aria-hidden="true" focusable="false"></svg>
+            <div class="ar-pins"></div>
+          </div>
+          <div class="ar-map-foot">
+            <button type="button" class="ar-map-return" data-step="3" aria-pressed="false">Ver respuesta</button>
+            <span class="ar-hidden" aria-live="polite"></span>
+          </div>
+          <div class="ar-detail-list" hidden></div>
+        </div>
+        <ol class="ar-steps" hidden></ol>
+      </section>
+      <aside class="ar-inspector" aria-labelledby="ar-inspector-title">
+        <div class="ar-section-title"><h3 id="ar-inspector-title">Evidencia</h3><span><i data-lucide="file-code-2" aria-hidden="true"></i></span></div>
+        <div class="ar-evidence" aria-live="polite"></div>
+      </aside>
+    </div>
+  </main>
+</section>
+<style>
+  #atlas-review {
+    color-scheme: light dark;
+    --ar-bg: light-dark(#f7f7f0,#191d1b);
+    --ar-paper: light-dark(#fffefa,#232825);
+    --ar-ink: light-dark(#1e2a23,#e9efea);
+    --ar-sub: light-dark(#536359,#adbdb1);
+    --ar-line: light-dark(#dce1d7,#3b483e);
+    --ar-green: light-dark(#255343,#a9d7bd);
+    --ar-selection: light-dark(#e6f0e8,#2a4335);
+    --ar-review: light-dark(#f9f0df,#3e3426);
+    --ar-amber: light-dark(#73501e,#eec686);
+    --ar-code: light-dark(#f0f2ec,#1a211d);
+    --ar-map-line: light-dark(#789185,#91b09f);
+    --ar-map-ground: light-dark(#f4f6ef,#1e2721);
+    --ar-mono: 'Cascadia Code', Consolas, monospace;
+    border: 1px solid var(--ar-line);
+    border-radius: 15px;
+    overflow: clip;
+    container-type: inline-size;
+    background: var(--ar-bg);
+    color: var(--ar-ink);
+    font: 14px/1.45 'Aptos','Segoe UI',system-ui,sans-serif;
+    text-align: start;
+  }
+  #atlas-review *, #atlas-review *::before, #atlas-review *::after { box-sizing: border-box; }
+  #atlas-review :is(h2,h3,h4,p,ol,ul) { margin: 0; }
+  #atlas-review [hidden] { display: none !important; }
+  #atlas-review button { color: inherit; font: inherit; cursor: pointer; }
+  #atlas-review button:focus-visible { outline: 2px solid var(--ar-green); outline-offset: 2px; }
+  #atlas-review :is(svg.lucide,i[data-lucide]) { width: 16px; height: 16px; flex: none; }
+  #atlas-review code { font: 12px/1.55 var(--ar-mono); overflow-wrap: anywhere; }
+  #atlas-review .ar-bar { min-height: 58px; padding: 9px 23px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; background: var(--ar-paper); border-bottom: 1px solid var(--ar-line); }
+  #atlas-review :is(.ar-brand,.ar-project,.ar-local,.ar-revision) { display: inline-flex; align-items: center; gap: 8px; }
+  #atlas-review .ar-brand strong { font-size: 19px; letter-spacing: -.04em; }
+  #atlas-review .ar-mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 7px; background: var(--ar-selection); color: var(--ar-green); }
+  #atlas-review .ar-project { color: var(--ar-sub); font-size: 13px; flex-wrap: wrap; }
+  #atlas-review .ar-local { margin-inline-start: auto; color: var(--ar-sub); font-size: 12px; }
+  #atlas-review .ar-main { padding: 22px 23px; }
+  #atlas-review .ar-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+  #atlas-review .ar-heading h2 { font: 500 clamp(25px,4.4cqi,41px)/1.08 Georgia,serif; letter-spacing: -.045em; }
+  #atlas-review .ar-heading p { margin-top: 7px; color: var(--ar-sub); }
+  #atlas-review .ar-revision { color: var(--ar-sub); }
+  #atlas-review .ar-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; }
+  #atlas-review :is(.ar-entry,.ar-changed-files) select { border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); color: var(--ar-ink); padding: 6px; max-width: 100%; font: inherit; }
+  #atlas-review .ar-entry span { color: var(--ar-sub); font-size: 12px; }
+  #atlas-review .ar-nav { display: flex; flex-wrap: wrap; align-items: end; gap: 15px; margin: 15px 0 14px; border-bottom: 1px solid var(--ar-line); }
+  #atlas-review .ar-nav button { padding: 0 2px; min-height: 44px; border: 0; border-bottom: 2px solid transparent; font-weight: 550; color: var(--ar-sub); background: transparent; }
+  #atlas-review .ar-nav button[aria-pressed="true"] { border-bottom-color: var(--ar-green); color: var(--ar-green); font-weight: 700; }
+  #atlas-review .ar-context { margin-bottom: 13px; padding: 11px 13px; border: 1px solid var(--ar-line); border-left: 3px solid var(--ar-green); border-radius: 8px; background: var(--ar-paper); }
+  #atlas-review .ar-context p { margin-top: 3px; color: var(--ar-sub); }
+  #atlas-review .ar-changed-files { margin-top: 6px; color: var(--ar-sub); }
+  #atlas-review .ar-changed-files summary { cursor: pointer; }
+  #atlas-review .ar-changed-files ul { padding-inline-start: 21px; }
+  #atlas-review .ar-changed-files label { display: grid; justify-items: start; gap: 3px; margin-top: 8px; }
+  #atlas-review .ar-patch { display: grid; gap: 7px; margin-top: 7px; min-width: 0; }
+  #atlas-review .ar-patch pre { min-width: 0; margin: 0; padding: 3px 0; background: var(--ar-code); border: 1px solid var(--ar-line); border-radius: 6px; font: 12px/1.45 var(--ar-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #atlas-review .ar-patch-line { display: grid; grid-template-columns: minmax(2ch,5ch) minmax(2ch,5ch) 1.5ch minmax(0,1fr); gap: 5px; padding: 2px 6px; }
+  #atlas-review .ar-patch-gutter { text-align: end; color: var(--ar-sub); }
+  #atlas-review .ar-patch-line[data-kind="add"] { background: var(--ar-selection); }
+  #atlas-review .ar-patch-line[data-kind="remove"] { background: var(--ar-review); }
+  #atlas-review .ar-patch-header { font: 12px var(--ar-mono); color: var(--ar-sub); }
+  #atlas-review .ar-patch-jump { justify-self: start; border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); padding: 4px 8px; color: var(--ar-green); }
+  #atlas-review .ar-review-options { list-style: none; display: flex; gap: 5px 12px; flex-wrap: wrap; padding: 0; margin-top: 6px; }
+  #atlas-review .ar-review-options button { background: transparent; border: 1px solid var(--ar-line); border-radius: 6px; min-height: 39px; padding: 4px 8px; text-align: start; }
+  #atlas-review .ar-review-options button[aria-pressed="true"] { background: var(--ar-selection); border-color: var(--ar-green); }
+  #atlas-review .ar-review-options small { color: var(--ar-amber); }
+  #atlas-review .ar-workbench { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 13px; align-items: stretch; }
+  #atlas-review :is(.ar-flow,.ar-inspector) { min-width: 0; background: var(--ar-paper); border: 1px solid var(--ar-line); border-radius: 10px; }
+  #atlas-review .ar-section-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 13px; border-bottom: 1px solid var(--ar-line); }
+  #atlas-review .ar-section-title h3 { font-size: 13px; font-weight: 690; }
+  #atlas-review .ar-section-title span { color: var(--ar-sub); font-size: 12px; }
+  #atlas-review .ar-layout { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--ar-line); border-radius: 7px; }
+  #atlas-review .ar-layout button { min-height: 27px; padding: 3px 7px; border: 0; border-radius: 4px; background: transparent; color: var(--ar-sub); font-size: 12px; }
+  #atlas-review .ar-layout button[aria-pressed="true"] { color: var(--ar-green); background: var(--ar-selection); font-weight: 690; }
+  #atlas-review .ar-steps { list-style: none; padding: 12px; display: grid; gap: 8px; }
+  #atlas-review .ar-steps li { position: relative; }
+  #atlas-review .ar-steps li + li::before { content: ''; position: absolute; top: -9px; left: 26px; height: 9px; border-inline-start: 1px solid var(--ar-green); }
+  #atlas-review .ar-steps[data-static] li + li::before { content: none; }
+  #atlas-review .ar-step { width: 100%; display: grid; grid-template-columns: 30px minmax(0,1fr) auto; gap: 9px; align-items: center; text-align: start; min-height: 57px; padding: 6px 9px; border: 1px solid var(--ar-line); border-radius: 8px; background: var(--ar-paper); }
+  #atlas-review .ar-step:is(:hover,[aria-pressed="true"]) { background: var(--ar-selection); }
+  #atlas-review .ar-step[aria-pressed="true"] { border-color: var(--ar-green); }
+  #atlas-review .ar-step strong { display: block; }
+  #atlas-review .ar-step code { display: block; color: var(--ar-sub); line-height: 1.3; }
+  #atlas-review .ar-icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 6px; background: var(--ar-code); color: var(--ar-green); }
+  #atlas-review .ar-change { font-size: 11px; font-weight: 630; color: var(--ar-green); }
+  #atlas-review .ar-map-tools { position: relative; display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--ar-line); }
+  #atlas-review .ar-map-tools > label { display: grid; gap: 2px; min-width: 0; color: var(--ar-sub); font-size: 11px; }
+  #atlas-review .ar-map-tools :is(select,summary) { min-height: 33px; max-width: 100%; padding: 4px 6px; border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); color: var(--ar-ink); font: 12px/1.4 'Aptos','Segoe UI',sans-serif; }
+  #atlas-review .ar-filters { font-size: 12px; }
+  #atlas-review .ar-filters summary { align-content: center; cursor: pointer; }
+  #atlas-review .ar-filters fieldset { position: absolute; z-index: 2; inset-inline-end: 12px; inset-block-start: calc(100% - 4px); display: grid; min-width: 139px; margin: 0; padding: 5px 9px; border: 1px solid var(--ar-line); border-radius: 7px; background: var(--ar-paper); box-shadow: 0 9px 20px color-mix(in srgb,var(--ar-ink) 13%,transparent); }
+  #atlas-review .ar-filters label { min-height: 29px; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  #atlas-review .ar-filters input { accent-color: var(--ar-green); }
+  #atlas-review .ar-scene { position: relative; aspect-ratio: 420 / 292; background: var(--ar-map-ground); }
+  #atlas-review .ar-world, #atlas-review .ar-pins { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  #atlas-review .ar-pins { pointer-events: none; }
+  #atlas-review .ar-pin { position: absolute; display: grid; justify-items: center; width: max-content; min-width: 60px; max-width: 32%; transform: translate(-50%,-50%); padding: 4px 6px; text-align: center; border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); pointer-events: auto; }
+  #atlas-review .ar-pin strong { font-size: 12px; line-height: 1.15; }
+  #atlas-review .ar-pin span { color: var(--ar-sub); font-size: 11px; line-height: 1.15; }
+  #atlas-review .ar-pin:is(:hover,[aria-pressed="true"]) { background: var(--ar-selection); border-color: var(--ar-green); }
+  #atlas-review .ar-floor { fill: var(--ar-paper); stroke: var(--ar-line); }
+  #atlas-review .ar-gridline { fill: none; stroke: var(--ar-line); stroke-width: .85; }
+  #atlas-review .ar-dropline { fill: none; stroke: var(--ar-map-line); stroke-width: .9; }
+  #atlas-review .ar-plinth { --ar-top: light-dark(#e6ebe1,#32433a); --ar-face: light-dark(#c7d3c6,#29382f); --ar-side: light-dark(#b4c3b4,#26362e); }
+  #atlas-review .ar-web { --ar-top: light-dark(#d5e7db,#416450); --ar-face: light-dark(#eef8ef,#314b3d); --ar-side: light-dark(#91b49f,#263e33); }
+  #atlas-review .ar-api { --ar-top: light-dark(#dae6ec,#46636d); --ar-face: light-dark(#adc7d1,#344f5b); --ar-side: light-dark(#7f9eab,#2e434e); }
+  #atlas-review .ar-data { --ar-top: light-dark(#e9dfc9,#66573a); --ar-face: light-dark(#dbcbaa,#514630); --ar-side: light-dark(#bda782,#413820); }
+  #atlas-review .ar-error { --ar-top: var(--ar-review); --ar-face: var(--ar-review); --ar-side: var(--ar-amber); }
+  #atlas-review :is(.ar-form-top,.ar-form-face,.ar-form-side) { stroke: var(--ar-map-line); stroke-width: .85; stroke-linejoin: round; }
+  #atlas-review .ar-form-top { fill: var(--ar-top); }
+  #atlas-review .ar-form-face { fill: var(--ar-face); }
+  #atlas-review .ar-form-side { fill: var(--ar-side); }
+  #atlas-review .ar-form-shadow { fill: var(--ar-ink); opacity: .1; }
+  #atlas-review .ar-form-detail { fill: none; stroke: var(--ar-map-line); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+  #atlas-review .ar-connection { fill: none; stroke: var(--ar-green); stroke-width: 1.7; stroke-linejoin: round; }
+  #atlas-review .ar-connection.ar-secondary { stroke: var(--ar-map-line); stroke-dasharray: 4 3; }
+  #atlas-review .ar-arrowhead { fill: var(--ar-green); }
+  #atlas-review .ar-edge-label { font: 16px/1 'Aptos','Segoe UI',sans-serif; fill: var(--ar-green); paint-order: stroke; stroke: var(--ar-paper); stroke-width: 3px; stroke-linejoin: round; }
+  #atlas-review .ar-map-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 10px 9px; background: var(--ar-map-ground); }
+  #atlas-review .ar-map-return { min-height: 33px; padding: 4px 7px; border: 1px solid var(--ar-line); border-radius: 6px; background: var(--ar-paper); color: var(--ar-green); font-size: 12px; }
+  #atlas-review .ar-map-return:is(:hover,[aria-pressed="true"]) { background: var(--ar-selection); border-color: var(--ar-green); }
+  #atlas-review .ar-hidden { font-size: 11px; color: var(--ar-sub); }
+  #atlas-review .ar-detail-list { display: grid; gap: 6px; padding: 8px 10px 10px; border-top: 1px solid var(--ar-line); }
+  #atlas-review .ar-detail-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  #atlas-review .ar-detail-group h4 { font-size: 11px; color: var(--ar-sub); padding: 0 3px; }
+  #atlas-review .ar-detail-group button { display: grid; justify-items: start; max-width: 100%; min-height: 35px; padding: 4px 6px; text-align: start; background: var(--ar-paper); border: 1px solid var(--ar-line); border-radius: 5px; }
+  #atlas-review .ar-detail-group button[aria-pressed="true"] { border-color: var(--ar-green); background: var(--ar-selection); }
+  #atlas-review .ar-detail-group code { font-size: 11px; line-height: 1.2; }
+  #atlas-review .ar-detail-group small { color: var(--ar-sub); font-size: 11px; }
+  #atlas-review .ar-evidence { display: grid; gap: 8px; padding: 12px 13px 14px; align-content: start; }
+  #atlas-review .ar-evidence h4 { font-size: 17px; letter-spacing: -.02em; }
+  #atlas-review .ar-evidence p { color: var(--ar-sub); }
+  #atlas-review .ar-status { justify-self: start; color: var(--ar-green); background: var(--ar-selection); padding: 3px 6px; border-radius: 5px; font-size: 11px; font-weight: 670; }
+  #atlas-review .ar-status.ar-pending { color: var(--ar-amber); background: var(--ar-review); }
+  #atlas-review .ar-code { min-width: 0; border: 1px solid var(--ar-line); border-radius: 7px; background: var(--ar-code); }
+  #atlas-review .ar-code-head { min-width: 0; padding: 6px 8px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 7px; border-bottom: 1px solid var(--ar-line); }
+  #atlas-review .ar-code-head strong { font-size: 12px; }
+  #atlas-review .ar-code-head code { color: var(--ar-sub); }
+  #atlas-review .ar-code-line { padding: 1px 7px; display: grid; gap: 5px; grid-template-columns: 22px minmax(0,1fr); }
+  #atlas-review .ar-code-line:first-of-type { padding-top: 4px; }
+  #atlas-review .ar-code-line:last-child { padding-bottom: 5px; }
+  #atlas-review .ar-code-line[data-hit] { background: var(--ar-selection); }
+  #atlas-review .ar-code-line span { text-align: end; color: var(--ar-sub); font: 11px/1.55 var(--ar-mono); }
+  #atlas-review .ar-code-line code { white-space: pre-wrap; font-size: 11px; }
+  @container (max-width: 630px) {
+    #atlas-review .ar-workbench { grid-template-columns: minmax(0,1fr); }
+  }
+  @container (max-width: 420px) {
+    #atlas-review .ar-main, #atlas-review .ar-bar { padding-inline: 11px; }
+    #atlas-review .ar-local { margin-inline-start: 0; }
+    #atlas-review .ar-step { column-gap: 6px; }
+  }
+  @media (pointer: coarse) {
+    #atlas-review :is(.ar-review-options,.ar-layout,.ar-detail-list) button, #atlas-review .ar-map-tools :is(select,summary), #atlas-review :is(.ar-pin,.ar-map-return,.ar-filters label) { min-height: 44px; }
+  }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('atlas-review');
+  const steps = root.querySelector('.ar-steps');
+  const evidence = root.querySelector('.ar-evidence');
+  const context = root.querySelector('.ar-context');
+  const revision = root.querySelector('.ar-revision code');
+  const map = root.querySelector('.ar-map');
+  const world = map.querySelector('.ar-world');
+  const pins = map.querySelector('.ar-pins');
+  const detailList = map.querySelector('.ar-detail-list');
+  const filterStatus = map.querySelector('.ar-hidden');
+  const dataElement = document.getElementById('atlas-case-data');
+  let atlasCase = dataElement ? JSON.parse(dataElement.textContent) : null;
+  if (!atlasCase) throw Error('DeVibe necesita datos de un proyecto.');
+  const graphProject = atlasCase?.graph;
+  const entrySelect = root.querySelector('#atlas-entry');
+  const entryStatus = root.querySelector('#atlas-entry-status');
+  const revisionLabel = value => /^[a-f0-9]{40,64}$/.test(value) ? value.slice(0, 7) : value;
+  const baseRevision = revisionLabel(atlasCase.base);
+  const headRevision = revisionLabel(atlasCase.head);
+  const escapeMarkup = value => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  const { diff: atlasDiff, review } = atlasCase;
+  if (atlasCase) {
+    root.querySelector('[data-case-project]').textContent = atlasCase.project;
+    root.querySelector('[data-case-area]').textContent = atlasCase.area;
+    root.querySelector('[data-case-title]').textContent = atlasCase.title;
+    root.querySelector('[data-case-summary]').textContent = atlasCase.summary;
+    root.querySelector('[data-case-environment]').textContent = atlasCase.environment === 'demo' ? 'Demo local' : 'Código local';
+    map.setAttribute('aria-label', `Mapa espacial: ${atlasCase.title}`);
+    map.querySelector('.ar-map-return').textContent = atlasCase.labels.response;
+  }
+  if (graphProject) {
+    root.querySelector('.ar-layout').hidden = true;
+    root.querySelector('#ar-flow-title').textContent = 'Llamadas detectadas';
+    steps.setAttribute('data-static', '');
+    root.querySelector('.ar-entry').hidden = graphProject.entries.length === 0;
+    for (const entry of graphProject.entries) {
+      const option = document.createElement('option');
+      option.value = entry.id;
+      option.textContent = entry.file ? `${entry.label} · ${entry.file}` : entry.label;
+      entrySelect.add(option);
+    }
+    entrySelect.value = graphProject.selected;
+  }
+  let flow = atlasCase.flow;
+  const places = {
+    web: { ...atlasCase.places.web, x: -115, y: 4, labelOffset: 58, step: 0 },
+    api: { ...atlasCase.places.api, x: 0, y: -24, labelOffset: 45, step: 1 },
+    data: { ...atlasCase.places.data, x: 115, y: 8, labelOffset: 45, step: 2 },
+    error: { ...atlasCase.places.error, x: 62, y: 75, labelOffset: 63, step: 4 },
+  };
+  const cameras = { diagonal: [-34, 34], opposite: [29, 31], high: [-21, 59] };
+  const { error: errorBranch, details } = atlasCase;
+  const catalogue = new Map(Object.values(details).flat().map(entry => [entry.id, entry]));
+  let mode = 'learn';
+  let layout = graphProject ? 'steps' : 'iso';
+  let selected = graphProject ? 0 : 1;
+  let selectedDetail = null;
+  let detail = 'module';
+  let camera = 'diagonal';
+  let layers = { web: true, api: true, data: true, error: false };
+  let criterion = null;
+
+  function renderScene() {
+    const [yaw, tilt] = cameras[camera].map(angle => angle * Math.PI / 180);
+    const cosYaw = Math.cos(yaw);
+    const sinYaw = Math.sin(yaw);
+    const cosTilt = Math.cos(tilt);
+    const sinTilt = Math.sin(tilt);
+    const depth = (x, y) => x * sinYaw + y * cosYaw;
+    const project = ([x, y, z = 0]) => [210 + x * cosYaw - y * sinYaw, 139 + depth(x, y) * sinTilt - z * cosTilt];
+    const points = vertices => vertices.map(vertex => project(vertex).map(value => value.toFixed(1)).join(',')).join(' ');
+    const polygon = (type, vertices) => `<polygon class="${type}" points="${points(vertices)}"/>`;
+    const path = (type, vertices, arrow = false) => `<polyline class="${type}" points="${points(vertices)}" ${arrow ? 'marker-end="url(#atlas-world-arrow)"' : ''}/>`;
+
+    function box(x, y, z, width, length, height, palette) {
+      const left = x - width / 2;
+      const right = x + width / 2;
+      const front = y + length / 2;
+      const back = y - length / 2;
+      const nearX = sinYaw < 0 ? left : right;
+      const top = z + height;
+      return `<g class="ar-${palette}">
+        ${polygon('ar-form-side', [[nearX, back, z], [nearX, front, z], [nearX, front, top], [nearX, back, top]])}
+        ${polygon('ar-form-face', [[left, front, z], [right, front, z], [right, front, top], [left, front, top]])}
+        ${polygon('ar-form-top', [[left, back, top], [right, back, top], [right, front, top], [left, front, top]])}
+      </g>`;
+    }
+
+    function cylinder(x, y, radius, height) {
+      const nearAngle = Math.atan2(cosYaw, sinYaw) - Math.PI / 2;
+      const arc = (z, sweep) => Array.from({ length: 25 }, (_, i) => {
+        const rotation = nearAngle + i * sweep / 24;
+        return [x + radius * Math.cos(rotation), y + radius * Math.sin(rotation), z];
+      });
+      return `<g class="ar-data">
+        ${polygon('ar-form-face', [...arc(height, Math.PI), ...arc(6, Math.PI).reverse()])}
+        ${polygon('ar-form-top', arc(height, 2 * Math.PI))}
+        ${[height / 2 + 4, height * .75 + 2].map(z => path('ar-form-detail', arc(z, Math.PI))).join('')}
+      </g>`;
+    }
+
+    function object(layer, x, y) {
+      const compact = detail !== 'module';
+      const shadow = polygon('ar-form-shadow', [[x - 31,y - 19],[x + 46,y - 19],[x + 46,y + 29],[x - 31,y + 29]]);
+      const base = box(x, y, 0, layer === 'error' ? 37 : 68, layer === 'error' ? 32 : 52, 6, 'plinth');
+      if (layer === 'web') {
+        return shadow + base + box(x, y + 4, 6, 21, 23, 4, 'web') + box(x, y, 10, 6, 7, 12, 'web') + box(x, y - 3, 22, 46, 6, compact ? 22 : 30, 'web')
+          + path('ar-form-detail', [[x - 18,y + .6,compact ? 38 : 45],[x + 18,y + .6,compact ? 38 : 45]])
+          + path('ar-form-detail', [[x - 13,y + .6,29],[x - 13,y + .6,34],[x + 9,y + .6,34]]);
+      }
+      if (layer === 'api') {
+        return shadow + base + [6, 20, 34].slice(0, compact ? 2 : 3).map(z => box(x, y, z, 45, 35, 11, 'api')
+          + path('ar-form-detail', [[x - 14,y + 18,z + 5],[x + 7,y + 18,z + 5]])).join('');
+      }
+      if (layer === 'data') {
+        return shadow + base + (compact ? cylinder(x - 12, y + 4, 10, 32) + cylinder(x + 12, y - 5, 10, 42) : cylinder(x, y, 21, 49));
+      }
+      return base + box(x, y, 6, 24, 20, 19, 'error');
+    }
+
+    function connection(a, b, vertices, label, textPoint, secondary = false) {
+      if (!layers[a] || !layers[b]) return '';
+      const [x, y] = project(textPoint);
+      return path(`ar-connection${secondary ? ' ar-secondary' : ''}`, vertices, true)
+        + (label ? `<text class="ar-edge-label" x="${x}" y="${y}" text-anchor="middle">${escapeMarkup(label)}</text>` : '');
+    }
+
+    const visible = Object.entries(places).filter(([layer]) => layers[layer]);
+    const position = (x, y) => `left:${x / 4.2}%; top:${y / 2.92}%`;
+    const ground = polygon('ar-floor', [[-176,-67],[176,-67],[176,104],[-176,104]]);
+    let grid = '';
+    for (let x = -160; x <= 160; x += 32) grid += path('ar-gridline', [[x,-67],[x,104]]);
+    for (let y = -64; y <= 96; y += 32) grid += path('ar-gridline', [[-176,y],[176,y]]);
+    const connections = connection('web', 'api', [[-79,4],[-54,4],[-54,-24],[-35,-24]], atlasCase?.labels.request ?? 'GET', [-54,-10,6])
+      + connection('api', 'data', [[36,-24],[57,-24],[57,8],[79,8]], atlasCase?.labels.database ?? 'Lee', [58,-13,6])
+      + connection('api', 'web', [[0,4],[0,64],[-115,64],[-115,35]], '', [0,0], true)
+      + connection('api', 'error', [[21,4],[40,4],[40,75],[41,75]], '', [0,0], true);
+    const solids = [...visible].sort(([, a], [, b]) => depth(a.x, a.y) - depth(b.x, b.y))
+      .map(([layer, item]) => object(layer, item.x, item.y)).join('');
+    const leaders = visible.map(([, item]) => path('ar-dropline', [[item.x,item.y + 25],[item.x,item.y + item.labelOffset]])).join('');
+    world.innerHTML = `<defs><marker id="atlas-world-arrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path class="ar-arrowhead" d="M0 0l5 2.5L0 5Z"/></marker></defs>${ground}${grid}${connections}${solids}${leaders}`;
+    pins.innerHTML = visible.map(([, item]) => {
+      const [x, y] = project([item.x,item.y + item.labelOffset]);
+      const role = mode === 'learn' ? item.role : item.change;
+      const horizontalOffset = camera === 'opposite' && item === places.data ? 22 : 0;
+      return `<button type="button" class="ar-pin" data-step="${item.step}" style="${position(x + horizontalOffset, y + 14)}"><strong>${escapeMarkup(item.title)}</strong><span>${escapeMarkup(role)}</span></button>`;
+    }).join('');
+    const hidden = ['web', 'api', 'data'].filter(layer => !layers[layer]).length;
+    filterStatus.textContent = hidden ? `${hidden} ${hidden === 1 ? 'grupo oculto' : 'grupos ocultos'}` : '';
+    map.querySelector('.ar-map-return').hidden = !layers.api || !layers.web;
+    detailList.hidden = detail === 'module';
+    detailList.innerHTML = ['web', 'api', 'data'].filter(layer => layers[layer] && detail !== 'module').map(layer => {
+      const entries = details[detail].filter(entry => entry.layer === layer);
+      return `<section class="ar-detail-group"><h4>${escapeMarkup(places[layer].title)}</h4>${entries.map(entry => `<button type="button" data-entry="${escapeMarkup(entry.id)}"><code>${escapeMarkup(entry.label)}</code><small>${escapeMarkup(entry.kind)}</small></button>`).join('')}</section>`;
+    }).join('');
+  }
+
+  function addCode(label, source, commit) {
+    const block = document.createElement('section');
+    block.className = 'ar-code';
+    const heading = document.createElement('div');
+    heading.className = 'ar-code-head';
+    const title = document.createElement('strong');
+    title.textContent = label;
+    const reference = document.createElement('code');
+    reference.textContent = `${source.file}:${source.focus} · ${commit}`;
+    heading.append(title, reference);
+    block.append(heading);
+    for (const [offset, text] of source.lines.entries()) {
+      const number = source.start + offset;
+      const line = document.createElement('div');
+      line.className = 'ar-code-line';
+      line.toggleAttribute('data-hit', source.focus === number);
+      const gutter = document.createElement('span');
+      gutter.textContent = number;
+      const code = document.createElement('code');
+      code.textContent = text;
+      line.append(gutter, code);
+      block.append(line);
+    }
+    evidence.append(block);
+  }
+
+  function renderEvidence() {
+    const item = catalogue.get(selectedDetail)?.item ?? (!graphProject && selected === 4 ? errorBranch : flow[selected]);
+    if (!item) {
+      evidence.textContent = 'Graphify no encontró llamadas salientes indexadas en este proyecto. El diff de Git sigue disponible.';
+      return;
+    }
+    const pending = mode === 'review' ? review.criteria.find(entry => entry.id === criterion)?.pending : undefined;
+    const badge = document.createElement('span');
+    badge.className = pending ? 'ar-status ar-pending' : 'ar-status';
+    badge.textContent = pending ? 'Prueba pendiente' : ({ extracted: 'Extraído por Graphify', inferred: 'Inferido por Graphify', unknown: 'Relación sin clasificar' }[item.provenance] ?? 'Confirmado en el código');
+    const heading = document.createElement('h4');
+    heading.textContent = pending?.title ?? item.title;
+    const description = document.createElement('p');
+    description.textContent = pending?.explanation ?? (mode === 'learn' ? item.explanation : item.effect);
+    evidence.replaceChildren(badge, heading, description);
+    const sharedDefinition = mode !== 'learn' && item.before && item.after && item.before.file === item.after.file && item.before.start === item.after.start && item.before.lines.join('\n') === item.after.lines.join('\n');
+    if (mode !== 'learn' && !pending && item.before && !sharedDefinition) addCode('Antes', item.before, baseRevision);
+    const label = sharedDefinition ? 'Definición en ambas versiones' : mode === 'learn' || pending ? 'Código' : 'Después';
+    if (item.after) addCode(label, item.after, sharedDefinition ? `${baseRevision} · ${headRevision}` : headRevision);
+    else {
+      const missing = document.createElement('p');
+      missing.textContent = 'Ubicación de código no disponible para esta llamada.';
+      evidence.append(missing);
+    }
+    if (mode !== 'learn' && atlasCase?.hasPatches && item.after && atlasDiff.files.includes(item.after.file)) {
+      const jump = document.createElement('button');
+      jump.className = 'ar-patch-jump';
+      jump.type = 'button';
+      jump.dataset.openPatch = item.after.file;
+      jump.textContent = 'Abrir diff del archivo';
+      evidence.append(jump);
+    }
+    for (const button of root.querySelectorAll('[data-step]')) button.setAttribute('aria-pressed', Number(button.dataset.step) === selected);
+    for (const button of detailList.querySelectorAll('[data-entry]')) button.setAttribute('aria-pressed', button.dataset.entry === selectedDetail);
+    for (const button of context.querySelectorAll('[data-criterion]')) button.setAttribute('aria-pressed', button.dataset.criterion === criterion);
+  }
+
+  function renderLayout() {
+    map.hidden = layout !== 'iso';
+    steps.hidden = layout !== 'steps';
+    for (const button of root.querySelectorAll('[data-layout]')) button.setAttribute('aria-pressed', button.dataset.layout === layout);
+    if (layout === 'iso') renderScene();
+    renderEvidence();
+  }
+
+  function renderMode() {
+    const comparing = mode !== 'learn';
+    revision.textContent = comparing ? `${baseRevision} → ${headRevision}` : headRevision;
+    context.hidden = !comparing;
+    const fileList = atlasCase?.hasPatches
+      ? `<label>Archivo modificado<select data-patch-menu><option value="">Elige un archivo</option>${atlasDiff.files.map(file => `<option>${escapeMarkup(file)}</option>`).join('')}</select></label><div class="ar-patch" aria-live="polite"></div>`
+      : `<ul>${atlasDiff.files.map(file => `<li><code>${escapeMarkup(file)}</code></li>`).join('')}</ul>`;
+    const changes = atlasDiff.files.length
+      ? `<details class="ar-changed-files"><summary>${atlasDiff.files.length === 1 ? '1 archivo cambiado' : `${atlasDiff.files.length} archivos cambiados`}</summary>${fileList}</details>`
+      : atlasCase?.hasPatches ? '<p>No hay archivos cambiados en esta comparación.</p>' : '';
+    context.innerHTML = mode === 'diff'
+      ? `<strong>${escapeMarkup(atlasDiff.title)}</strong><p>${escapeMarkup(atlasDiff.explanation)}</p>${changes}`
+      : mode === 'review' ? `<strong>${escapeMarkup(review.title)}</strong><p>${escapeMarkup(review.description)}</p>
+        <ul class="ar-review-options">${review.criteria.map(entry => `<li><button type="button" data-criterion="${escapeMarkup(entry.id)}" aria-pressed="false">${escapeMarkup(entry.label)}${entry.pending ? ' <small>· Prueba pendiente</small>' : ''}</button></li>`).join('')}</ul>${changes}` : '';
+    steps.innerHTML = flow.map((item, index) => `<li><button class="ar-step" type="button" data-step="${index}">
+      <span class="ar-icon"><i data-lucide="${escapeMarkup(item.icon)}" aria-hidden="true"></i></span>
+      <span><strong>${escapeMarkup(item.title)}</strong><code>${escapeMarkup(item.symbol)}</code></span>
+      ${comparing ? `<span class="ar-change">${escapeMarkup(item.change)}</span>` : '<i data-lucide="chevron-right" aria-hidden="true"></i>'}
+    </button></li>`).join('') || '<li>Sin llamadas en el grafo.</li>';
+    for (const button of root.querySelectorAll('[data-mode]')) button.setAttribute('aria-pressed', button.dataset.mode === mode);
+    renderLayout();
+    globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
+  }
+
+  async function showPatch(file) {
+    const panel = context.querySelector('.ar-patch');
+    if (!panel) return;
+    panel.dataset.file = file;
+    panel.textContent = file ? 'Leyendo diff…' : '';
+    if (!file) return;
+    try {
+      const response = await fetch(`/api/patch?${new URLSearchParams({ file })}`);
+      const patch = await response.json();
+      if (!response.ok) throw Error(patch.error);
+      if (!panel.isConnected || panel.dataset.file !== file) return;
+      panel.replaceChildren();
+      const metadata = document.createElement('p');
+      metadata.textContent = patch.file.previous ? `${patch.file.previous} → ${patch.file.path}` : patch.file.path;
+      panel.append(metadata);
+      for (const text of patch.summary) {
+        const note = document.createElement('p');
+        note.textContent = text;
+        panel.append(note);
+      }
+      if (patch.hunks.length === 0 && patch.summary.length === 0) panel.append('Git no devolvió bloques de texto para este archivo.');
+      let remaining = 400;
+      for (const hunk of patch.hunks) {
+        if (remaining === 0) break;
+        const heading = document.createElement('div');
+        heading.className = 'ar-patch-header';
+        heading.textContent = hunk.header;
+        const code = document.createElement('pre');
+        code.setAttribute('aria-label', 'Línea anterior, línea actual y texto del diff');
+        const visible = hunk.lines.slice(0, remaining);
+        for (const line of visible) {
+          const row = document.createElement('span');
+          row.className = 'ar-patch-line';
+          row.dataset.kind = line.kind;
+          for (const number of [line.before, line.after]) {
+            const gutter = document.createElement('span');
+            gutter.className = 'ar-patch-gutter';
+            gutter.textContent = number ?? '';
+            row.append(gutter);
+          }
+          const marker = document.createElement('span');
+          marker.textContent = line.kind === 'add' ? '+' : line.kind === 'remove' ? '−' : '';
+          const text = document.createElement('span');
+          text.textContent = line.text;
+          row.append(marker, text);
+          code.append(row);
+        }
+        remaining -= visible.length;
+        panel.append(heading, code);
+      }
+      if (patch.hunks.reduce((sum, hunk) => sum + hunk.lines.length, 0) > 400) panel.append('Vista limitada a las primeras 400 líneas del diff.');
+    } catch (error) {
+      if (panel.dataset.file === file) panel.textContent = error.message;
+    }
+  }
+
+  function restore(saved) {
+    if (!saved || !['learn', 'diff', 'review'].includes(saved.mode)) return;
+    mode = saved.mode;
+    if (!graphProject && ['iso', 'steps'].includes(saved.layout)) layout = saved.layout;
+    if (Object.hasOwn(cameras, saved.camera ?? '')) camera = saved.camera;
+    if (saved.detail === 'module' || Object.hasOwn(details, saved.detail ?? '')) detail = saved.detail;
+    for (const layer of Object.keys(layers)) if (typeof saved.layers?.[layer] === 'boolean') layers[layer] = saved.layers[layer];
+    if (Number.isInteger(saved.selected) && saved.selected >= 0 && saved.selected <= flow.length) selected = saved.selected;
+    selectedDetail = catalogue.has(saved.selectedDetail) ? saved.selectedDetail : null;
+    if (mode === 'review' && review.criteria.some(entry => entry.id === saved.criterion)) criterion = saved.criterion;
+    map.querySelector('[data-camera]').value = camera;
+    map.querySelector('[data-detail]').value = detail;
+    for (const input of map.querySelectorAll('[data-layer]')) input.checked = layers[input.dataset.layer];
+  }
+
+  function save() {
+    window.openai?.setWidgetState?.({ privateContent: { mode, layout, detail, camera, layers, selected, selectedDetail, criterion } })?.catch(() => {});
+  }
+
+  root.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.openPatch) {
+      const menu = context.querySelector('[data-patch-menu]');
+      menu.closest('details').open = true;
+      menu.value = button.dataset.openPatch;
+      menu.focus();
+      showPatch(menu.value);
+    } else if (button.dataset.mode) {
+      mode = button.dataset.mode;
+      criterion = null;
+      renderMode();
+    } else if (button.dataset.layout) {
+      layout = button.dataset.layout;
+      renderLayout();
+    } else if (button.dataset.criterion) {
+      selected = review.criteria.find(entry => entry.id === button.dataset.criterion).step;
+      selectedDetail = null;
+      criterion = button.dataset.criterion;
+      renderEvidence();
+    } else if (button.dataset.entry) {
+      selectedDetail = button.dataset.entry;
+      selected = catalogue.get(selectedDetail).step;
+      criterion = null;
+      renderEvidence();
+    } else if (button.dataset.step !== undefined) {
+      selected = Number(button.dataset.step);
+      selectedDetail = null;
+      criterion = null;
+      renderEvidence();
+    }
+    save();
+  });
+  map.addEventListener('change', (event) => {
+    const control = event.target;
+    if (control.matches('[data-camera]')) camera = control.value;
+    else if (control.matches('[data-detail]')) detail = control.value;
+    else if (control.matches('[data-layer]')) layers[control.dataset.layer] = control.checked;
+    else return;
+    renderScene();
+    renderEvidence();
+    save();
+  });
+  context.addEventListener('change', event => {
+    if (event.target.matches('[data-patch-menu]')) showPatch(event.target.value);
+  });
+  entrySelect.addEventListener('change', async () => {
+    const oldValue = graphProject.selected;
+    entryStatus.textContent = 'Cargando llamadas…';
+    entrySelect.disabled = true;
+    try {
+      const response = await fetch(`/api/flow?${new URLSearchParams({ entry: entrySelect.value })}`);
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error);
+      flow = result;
+      graphProject.selected = entrySelect.value;
+      selected = 0;
+      selectedDetail = null;
+      criterion = null;
+      renderMode();
+      entryStatus.textContent = `${flow.length} llamadas visibles`;
+    } catch (error) {
+      entrySelect.value = oldValue;
+      entryStatus.textContent = error.message;
+    } finally {
+      entrySelect.disabled = false;
+    }
+  });
+  window.addEventListener('openai:set_globals', (event) => {
+    const saved = event.detail?.globals?.widgetState?.privateContent;
+    if (saved) {
+      restore(saved);
+      renderMode();
+    }
+  });
+
+  restore(window.openai?.widgetState?.privateContent);
+  renderMode();
+})();
+</script>
+
+</body>
+</html>
